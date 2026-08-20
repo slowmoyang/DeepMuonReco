@@ -862,7 +862,7 @@ def run(
     # Run final evaluation on validation set with best model checkpoint
     # ---------------------------------------------------------------------------
 
-    output_dir = run_dir / "results" / "best"
+    output_dir = run_dir / "results" / "best" / "val"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # efficiency / rejection vs pT plots + ROC thresholds
@@ -895,9 +895,7 @@ def run(
                 f"Skipping non-serializable result key: {key} with type {type(value)}"
             )
 
-    result_dir = run_dir / "results" / "best"
-    result_dir.mkdir(parents=True, exist_ok=True)
-    with open(result_dir / "val.json", "w") as file:
+    with open(output_dir / "val.json", "w") as file:
         json.dump(serializable_result, file, indent=4)
 
 
