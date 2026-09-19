@@ -56,9 +56,26 @@ Every reported value comes from the best checkpoint's `sas.json`. Because all
 runs use one seed, differences smaller than run-to-run seed variation should
 not be treated as established architecture effects.
 
+### Sources and reproduction
+
+`submit/model-hpo-lca.fish` is the source of truth for the submitted grid, and
+each run's resolved `config.yaml` records the effective training setup. Metrics
+come from `logs/model-hpo-lca/<run>/results/best/sas.json`; parameter counts and
+CUDA allocation figures come from `model-summary.txt` and
+`cuda-memory-summary.txt` in the same run directory.
+
+Regenerate the CSV used for this analysis with:
+
+```bash
+uv run python scripts/collect-model-hpo-lca-result.py logs/model-hpo-lca
+```
+
+The collector requires all four working points from every matching run and
+fails if a result is missing, rather than silently producing a partial table.
+
 ## Results
 
-### Leading configurations
+### Complete ranking
 
 Configurations are ranked by the primary metric, TNR at TPR >= 99.99%. The
 other working points are diagnostics and were not used to choose the winner.
@@ -75,6 +92,26 @@ other working points are diagnostics and were not used to choose the winner.
 | 8 | `D-256-Z-32-Lproc-2-Ldec-2` | 0.703381 | 0.575680 | **0.458170** | 0.323677 |
 | 9 | `D-64-Z-64-Lproc-2-Ldec-4` | 0.701467 | 0.571555 | **0.455503** | 0.359974 |
 | 10 | `D-128-Z-32-Lproc-1-Ldec-4` | 0.699737 | 0.573355 | **0.453709** | 0.314487 |
+| 11 | `D-64-Z-64-Lproc-1-Ldec-4` | 0.688222 | 0.559440 | **0.448657** | 0.349010 |
+| 12 | `D-128-Z-32-Lproc-2-Ldec-2` | 0.688955 | 0.560862 | **0.443302** | 0.326874 |
+| 13 | `D-128-Z-32-Lproc-1-Ldec-2` | 0.681150 | 0.552773 | **0.441987** | 0.336918 |
+| 14 | `D-128-Z-32-Lproc-2-Ldec-4` | 0.685374 | 0.557414 | **0.441027** | 0.309972 |
+| 15 | `D-64-Z-32-Lproc-1-Ldec-4` | 0.675127 | 0.546741 | **0.437245** | 0.334981 |
+| 16 | `D-64-Z-32-Lproc-2-Ldec-4` | 0.671280 | 0.541229 | **0.433729** | 0.333288 |
+| 17 | `D-64-Z-64-Lproc-2-Ldec-2` | 0.660033 | 0.526932 | **0.413441** | 0.312372 |
+| 18 | `D-64-Z-64-Lproc-1-Ldec-2` | 0.653770 | 0.519590 | **0.409275** | 0.302326 |
+| 19 | `D-64-Z-32-Lproc-2-Ldec-2` | 0.636104 | 0.502497 | **0.396094** | 0.312237 |
+| 20 | `D-256-Z-32-Lproc-2-Ldec-1` | 0.651684 | 0.513531 | **0.387042** | 0.257015 |
+| 21 | `D-64-Z-32-Lproc-1-Ldec-2` | 0.615823 | 0.485242 | **0.383491** | 0.283043 |
+| 22 | `D-128-Z-64-Lproc-2-Ldec-1` | 0.631830 | 0.500931 | **0.380916** | 0.276875 |
+| 23 | `D-128-Z-64-Lproc-1-Ldec-1` | 0.624042 | 0.492046 | **0.375919** | 0.271541 |
+| 24 | `D-256-Z-32-Lproc-1-Ldec-1` | 0.628320 | 0.489103 | **0.366934** | 0.252259 |
+| 25 | `D-128-Z-32-Lproc-1-Ldec-1` | 0.597296 | 0.466147 | **0.357513** | 0.266460 |
+| 26 | `D-128-Z-32-Lproc-2-Ldec-1` | 0.588687 | 0.455541 | **0.341109** | 0.227376 |
+| 27 | `D-64-Z-64-Lproc-1-Ldec-1` | 0.539031 | 0.409729 | **0.307673** | 0.219342 |
+| 28 | `D-64-Z-64-Lproc-2-Ldec-1` | 0.514203 | 0.387086 | **0.283189** | 0.204540 |
+| 29 | `D-64-Z-32-Lproc-2-Ldec-1` | 0.450980 | 0.325042 | **0.237500** | 0.175394 |
+| 30 | `D-64-Z-32-Lproc-1-Ldec-1` | 0.458093 | 0.330134 | **0.235478** | 0.170001 |
 
 The winning configuration also ranks first at TPR thresholds of 99%, 99.9%,
 and 99.99%. At the most extreme diagnostic point, 99.999%, the shallower
