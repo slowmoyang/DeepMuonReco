@@ -76,7 +76,7 @@ Set `exp` and `run` explicitly for readable run dirs; `run` otherwise defaults t
 
 `torch.sdpa_backend` defaults to `math`, not the optimized kernel. The optimized bfloat16 SDPA CUDA path corrupts validation targets (invalid `16777216` = 2^24) on the RTX 5090. See `docs/issues/target-16777216.md`. `sdpa_kernel_context` only accepts `default` or `math`.
 
-Aim was removed. `LearningCurveLogger` and `LearningRateLogger` (`src/muonly/callbacks/learning_curve.py`) write per-epoch metrics and the per-step learning rate to `learning-curves/`; there is no per-step training loss and no run-comparison UI. The train `loss` includes the weighted aux terms but the val `loss` does not, so with an aux loss compare val `loss` with train `loss_base`. See `docs/issues/no-metric-tracking.md`.
+Aim was removed. `LearningCurveLogger` and `LearningRateLogger` (`src/muonly/callbacks/learning_curve.py`) write per-epoch metrics and the per-step learning rate to `learning-curves/`; there is no per-step training loss and no run-comparison UI. The train `loss` includes the weighted aux terms but the val `loss` does not, so with an aux loss compare val `loss` with train `loss_base`. See `docs/issues/resolved/no-metric-tracking.md`.
 
 ## Documentation
 
@@ -91,8 +91,8 @@ Read these when the task touches their area:
 - `docs/data/data.md` — Phase-2 SingleMu sample and multiplicity statistics.
 - `docs/data/muon-id-producer.md` — existing tracker muon reconstruction and label definition.
 - `docs/data/ntuplizer.md` — DeepMuonReco ntuple production and ROOT→HDF5 conversion.
-- `docs/study/loss.md` — loss ablation study: run matrix, commands, results.
-- `docs/study/model-hpo-lca.md` — `LatentCrossAttentionModel` capacity HPO and selected config.
+- `docs/studies/260817_loss.md` — loss ablation study: run matrix, commands, results.
+- `docs/studies/260817_model-hpo-lca.md` — `LatentCrossAttentionModel` capacity HPO and selected config.
 - `docs/dev/plan.md` — prioritized plan for improving TNR@TPR>=99.9%.
 - `docs/issues/target-16777216.md` — the SDPA/bfloat16 target-corruption issue.
-- `docs/issues/no-metric-tracking.md` — what was lost when Aim was removed and what the learning-curve CSVs restore.
+- `docs/issues/resolved/no-metric-tracking.md` — (resolved) what was lost when Aim was removed, what the learning-curve CSVs restore, and what is still missing.

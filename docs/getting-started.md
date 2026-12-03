@@ -102,7 +102,7 @@ quantity to watch is `tnr_at_tpr_0p9999`.
 The train `loss` is the total loss, including the weighted auxiliary terms; the
 validation `loss` is the base criterion only. With an auxiliary loss, compare the
 validation `loss` with the train `loss_base`. See
-[No metric tracking](issues/no-metric-tracking.md) for what is still missing.
+[No metric tracking](issues/resolved/no-metric-tracking.md) for what is still missing.
 
 ## After training
 
@@ -131,7 +131,7 @@ see [Invalid target value 16777216](issues/target-16777216.md).
 | [data/data-format.md](data/data-format.md) | Model input and output tensors, feature order, masks, preprocessing. |
 | [data/data.md](data/data.md) | Training sample and object multiplicity statistics. |
 | [loss.md](loss.md) | Config-driven loss framework and auxiliary terms. |
-| [study/loss.md](study/loss.md) | Loss ablation study and its conclusions. |
+| [studies/260817_loss.md](studies/260817_loss.md) | Loss ablation study and its conclusions. |
 | [dev/plan.md](dev/plan.md) | Prioritized plan for improving model performance. |
 | [data/muon-id-producer.md](data/muon-id-producer.md) | Existing tracker muon reconstruction and label definition. |
 | [data/ntuplizer.md](data/ntuplizer.md) | Ntuple production and ROOT-to-HDF5 conversion. |
