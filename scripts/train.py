@@ -51,6 +51,8 @@ from muonly.callbacks import ModelCheckpoint
 from muonly.callbacks import MemoryTracker
 from muonly.callbacks import CUDAMemoryTracker
 from muonly.callbacks import TrackerCollection
+from muonly.callbacks import LearningCurveLogger
+from muonly.callbacks import LearningRateLogger
 from muonly.utils.reproducibility import set_seed
 from muonly.utils.logging import is_json_serializable
 from muonly.utils.plot import Efficiency, save_figure
@@ -162,11 +164,19 @@ def train(
     lr_scheduler: SequentialLR,
     device: torch.device,
     global_state: GlobalState,
+    learning_rate_logger: LearningRateLogger,
     config: DictConfig,
     amp_context: torch.autocast | nullcontext,
-) -> None:
-    """ """
+) -> dict[str, float]:
+    """Run one training epoch and return the mean of each loss component.
+
+    The learning rate of each step goes to learning_rate_logger, which writes them to its
+    file at the end of the epoch.
+    """
     model.train()
+
+    # one mean per loss component: loss, loss_base and loss_<aux>
+    loss_metrics: dict[str, MeanMetric] = {}
 
     progress_bar = tqdm.rich.tqdm(
         data_loader,
@@ -190,9 +200,24 @@ def train(
         )
         optimizer.step()
         optimizer.zero_grad()
-        lr_scheduler.step()
 
         global_state.step += 1
+        learning_rate_logger.track(
+            step=global_state.step,
+            epoch=global_state.epoch,
+            lr=lr_scheduler.get_last_lr()[0],
+        )
+
+        lr_scheduler.step()
+
+        for key, value in loss_dict.items():
+            loss_metrics.setdefault(key, MeanMetric()).update(
+                value.detach().float().cpu()
+            )
+
+    learning_rate_logger.flush()
+
+    return {key: metric.compute().item() for key, metric in loss_metrics.items()}
 
 
 # ===============================================================================
@@ -743,6 +768,14 @@ def run(
     )
 
     # ---------------------------------------------------------------------------
+    # Learning curves
+    # ---------------------------------------------------------------------------
+    # CSVs and plots of the metrics of each epoch and of the learning rate of each step
+    learning_curve_dir = run_dir / "learning-curves"
+    learning_curve_logger = LearningCurveLogger(output_dir=learning_curve_dir)
+    learning_rate_logger = LearningRateLogger(output_dir=learning_curve_dir)
+
+    # ---------------------------------------------------------------------------
     # Training loop
     # ---------------------------------------------------------------------------
 
@@ -752,10 +785,12 @@ def run(
         _logger.info(f"Starting epoch {epoch}/{config.optim.max_epochs}...")
         global_state.epoch = epoch
 
+        # epoch 0 only validates the untrained model
+        train_result = {}
         if epoch >= 1:
             _logger.info("Running training...")
             with sdpa_kernel_context(device, config.torch.sdpa_backend):
-                train(
+                train_result = train(
                     model=td_model,
                     criterion=criterion,
                     aux_terms=aux_terms,
@@ -764,9 +799,11 @@ def run(
                     lr_scheduler=lr_scheduler,
                     device=device,
                     global_state=global_state,
+                    learning_rate_logger=learning_rate_logger,
                     config=config,
                     amp_context=amp_context,
                 )
+            _logger.info(f"{global_state}: {train_result=}")
             _logger.info("Training completed.")
             trackers.track(f"epoch_{epoch:06d}_train")
 
@@ -786,6 +823,7 @@ def run(
         _logger.debug("Logging validation results and checkpointing if necessary...")
 
         plt.close("all")
+        learning_curve_logger.track(epoch=epoch, train=train_result, val=val_result)
         model_checkpoint.step(metric=val_result)
         _logger.info(f"{global_state}: {val_result}")
 

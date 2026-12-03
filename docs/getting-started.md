@@ -86,14 +86,23 @@ Each run writes to `logs/<exp>/<run>/`. This directory is not tracked by git.
 | `model-summary.txt` | Layer summary and parameter counts. |
 | `hydra.log` | Job log. |
 | `memory.csv`, `cuda-memory.csv` | Host and device memory traces. |
+| `learning-curves/learning-curve.csv`, `<key>.png` | Per-epoch train loss components and validation metrics, one plot per metric. |
+| `learning-curves/learning-rate.csv`, `learning-rate.png` | Learning rate of every step. |
 
 ## Monitoring
 
-There is no experiment tracker. Per-epoch validation metrics are written as a
-log line to `hydra.log`, and the final metrics of the best checkpoint to
-`results/best/val/val.json` and `sas.json`. The validation quantity to watch is
-`tnr_at_tpr_0p9999`. See [No metric tracking](issues/no-metric-tracking.md)
-for what this lacks.
+There is no experiment tracker. After every epoch, `learning-curves/` is
+rewritten: `learning-curve.csv` has one row per epoch with the `train_<key>`
+and `val_<key>` columns, and there is one `<key>.png` per metric. Epoch 0 only
+validates, so its train columns are empty. The learning rate of every step is in
+`learning-rate.csv` and `learning-rate.png`. The final metrics of the best
+checkpoint go to `results/best/val/val.json` and `sas.json`. The validation
+quantity to watch is `tnr_at_tpr_0p9999`.
+
+The train `loss` is the total loss, including the weighted auxiliary terms; the
+validation `loss` is the base criterion only. With an auxiliary loss, compare the
+validation `loss` with the train `loss_base`. See
+[No metric tracking](issues/no-metric-tracking.md) for what is still missing.
 
 ## After training
 

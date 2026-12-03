@@ -66,6 +66,8 @@ Pipeline: HDF5 → `TrackerTrackSelectionDataset` → preprocessing transforms (
 | `results/best/val/val.json` | Final metrics of the best checkpoint (AUROC etc.) |
 | `results/best/val/sas.json` | TNR + threshold at TPR = 0.99 / 0.999 / 0.9999 / 0.99999 |
 | `results/best/val/*.png,*.pdf` | ROC, efficiency and rejection vs track pT |
+| `learning-curves/learning-curve.csv`, `<key>.png` | Per-epoch train loss components and val metrics (rewritten every epoch) |
+| `learning-curves/learning-rate.csv`, `learning-rate.png` | Per-step learning rate |
 | `model-summary.txt`, `hydra.log`, `memory.csv`, `cuda-memory.csv` | Diagnostics |
 
 Set `exp` and `run` explicitly for readable run dirs; `run` otherwise defaults to timestamp + random slug.
@@ -74,7 +76,7 @@ Set `exp` and `run` explicitly for readable run dirs; `run` otherwise defaults t
 
 `torch.sdpa_backend` defaults to `math`, not the optimized kernel. The optimized bfloat16 SDPA CUDA path corrupts validation targets (invalid `16777216` = 2^24) on the RTX 5090. See `docs/issues/target-16777216.md`. `sdpa_kernel_context` only accepts `default` or `math`.
 
-Aim was removed and not replaced: there are no per-step training curves, and per-epoch validation metrics only appear as text in `hydra.log`. See `docs/issues/no-metric-tracking.md`.
+Aim was removed. `LearningCurveLogger` and `LearningRateLogger` (`src/muonly/callbacks/learning_curve.py`) write per-epoch metrics and the per-step learning rate to `learning-curves/`; there is no per-step training loss and no run-comparison UI. The train `loss` includes the weighted aux terms but the val `loss` does not, so with an aux loss compare val `loss` with train `loss_base`. See `docs/issues/no-metric-tracking.md`.
 
 ## Documentation
 
@@ -93,4 +95,4 @@ Read these when the task touches their area:
 - `docs/study/model-hpo-lca.md` — `LatentCrossAttentionModel` capacity HPO and selected config.
 - `docs/dev/plan.md` — prioritized plan for improving TNR@TPR>=99.9%.
 - `docs/issues/target-16777216.md` — the SDPA/bfloat16 target-corruption issue.
-- `docs/issues/no-metric-tracking.md` — what was lost when Aim was removed.
+- `docs/issues/no-metric-tracking.md` — what was lost when Aim was removed and what the learning-curve CSVs restore.

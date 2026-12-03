@@ -40,11 +40,28 @@ longer recorded over time.
 - `scripts/select-model.py`, which reads `results/best/val/sas.json`.
 - `memory.csv`, `cuda-memory.csv`, `model-summary.txt`.
 
-## Possible Fixes (Not Done)
+## Partial Fix: Learning-Curve CSVs
 
-1. Write a `metrics.csv` or JSONL file in the run directory: one row per train
-   step (loss components, lr) and one per validation epoch. This needs no new
-   dependency.
+`scripts/train.py` now uses `LearningCurveLogger` and `LearningRateLogger`
+(`src/muonly/callbacks/learning_curve.py`, adapted from stst). They write to
+`logs/<exp>/<run>/learning-curves/`:
+
+| File | Content |
+| --- | --- |
+| `learning-curve.csv` | One row per epoch: `epoch`, the epoch means of the train `loss`, `loss_base`, `loss_<aux>`, and the val `loss`, `loss_pt_*`, `tnr_at_tpr_0p9999`. Train columns are empty at epoch 0. |
+| `<key>.png` | The train and val curves of each metric vs. the epoch. |
+| `learning-rate.csv`, `learning-rate.png` | The learning rate of every step. |
+
+This restores the per-epoch validation history, the LR schedule, and the share
+of an auxiliary term in the total loss (as epoch means). Still missing:
+
+- per-step train loss (only epoch means are recorded),
+- the per-epoch `dist_score` images,
+- a UI to compare and filter runs.
+
+## Other Possible Fixes (Not Done)
+
+1. Write the train loss per step too, if the epoch means are not enough.
 2. Use TensorBoard through `torch.utils.tensorboard.SummaryWriter`, which also
    restores images such as `dist_score`. This needs the `tensorboard` package.
 3. Add another tracker (e.g. MLflow) if a run-comparison UI is needed.
