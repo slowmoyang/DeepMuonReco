@@ -56,3 +56,8 @@ module-root = "src"
 
 [tool.ruff]
 exclude = ["*.ipynb"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.13"
