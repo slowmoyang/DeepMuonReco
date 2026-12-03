@@ -4,7 +4,7 @@ This document describes the tensor shapes and dtypes of the model inputs and out
 It is intended as a reference for exporting trained models to ONNX.
 
 Sources:
-- Object definitions and preprocessing: `config/data/mu2030pu.yaml`
+- Object definitions and preprocessing: `configs/data/mu2030pu.yaml`
 - Tensor construction and batching: `src/muonly/data/datasets/tracker_track_selection.py`
 - Model `forward()` signature: `src/muonly/nn/models/vanilla_transformer.py`,
   `src/muonly/nn/models/latent_attention.py`
@@ -94,12 +94,12 @@ These keys exist in the collated `TensorDict` but are **not** consumed by `forwa
 ## Preprocessing
 
 Feature preprocessing happens **inside the Dataset, before the model**
-(`config/data/mu2030pu.yaml`):
+(`configs/data/mu2030pu.yaml`):
 
 - `tracker_track`: `SignedLog1p` on indices `[0..5]` (px,py,pz,vx,vy,vz), then
   `MinMaxScaling`.
 - `dt/csc/gem_segment`, `rpc/gem_hit`: `MinMaxScaling` only.
 
 The `input_min` / `input_max` constants per object type are in
-`config/data/mu2030pu.yaml`. **An ONNX-exported model expects already-preprocessed
+`configs/data/mu2030pu.yaml`. **An ONNX-exported model expects already-preprocessed
 inputs** — replicate these transforms in the inference pipeline upstream of the model.

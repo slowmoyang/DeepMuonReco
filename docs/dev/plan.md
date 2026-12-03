@@ -17,7 +17,7 @@ Data flow in the current model:
    cost linear in track count).
 4. A `LayerNorm + Linear` head produces one logit per track.
 
-Current config (`config/model/latent_cross_attention.yaml`):
+Current config (`configs/model/latent_cross_attention.yaml`):
 `model_dim=128`, `num_heads=8`, `muon_det_latent_len=64`,
 `muon_det_num_processors=1`, `decoder_num_layers=1`, `widening_factor=4`,
 `dropout=0`. Optim: AdamW, `lr=3e-4`, `wd=1e-2`, `max_epochs=20`, cosine + warmup.

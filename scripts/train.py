@@ -879,7 +879,7 @@ def run(
 
 
 @hydra.main(
-    config_path="../config",
+    config_path="../configs",
     config_name="no-hit",
     version_base=None,
 )

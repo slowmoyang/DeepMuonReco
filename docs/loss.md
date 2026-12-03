@@ -23,7 +23,7 @@ Hydra config group.
 
 ## Configuration
 
-The loss is selected with the `loss` config group (`config/loss/*.yaml`).
+The loss is selected with the `loss` config group (`configs/loss/*.yaml`).
 Every loss config has the structure:
 
 ```yaml

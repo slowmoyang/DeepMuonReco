@@ -20,7 +20,7 @@ uv run python scripts/train.py mode=sanity-check
 ```
 
 ### Training
-Configuration is composed by Hydra from `config/`. Swap config groups
+Configuration is composed by Hydra from `configs/`. Swap config groups
 (`model=`, `loss=`, `data=`, `paths=`, `mode=`) or override individual keys:
 ```bash
 uv run python scripts/train.py exp=my-study run=baseline \

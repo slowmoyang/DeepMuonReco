@@ -24,7 +24,7 @@ uv sync
 
 Run every command through `uv run`, which resolves the project environment
 without a separate activation step. Training assumes a CUDA device
-(`torch.device: cuda:0` in `config/torch/default.yaml`).
+(`torch.device: cuda:0` in `configs/torch/default.yaml`).
 
 ## Data
 
@@ -56,9 +56,9 @@ error before any full run is started.
 uv run python scripts/train.py exp=my-study run=baseline optim.max_epochs=100
 ```
 
-Configuration is composed by [Hydra](https://hydra.cc/) from `config/`.
-`scripts/train.py` loads `config/no-hit.yaml`, which extends
-`config/default.yaml` and disables the RPC and GEM hit inputs. Defaults are
+Configuration is composed by [Hydra](https://hydra.cc/) from `configs/`.
+`scripts/train.py` loads `configs/no-hit.yaml`, which extends
+`configs/default.yaml` and disables the RPC and GEM hit inputs. Defaults are
 `model=latent_cross_attention`, `data=mu2030pu`, `loss=focal`, `paths=khu`.
 
 Two override styles are available:
