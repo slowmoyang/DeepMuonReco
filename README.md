@@ -29,13 +29,6 @@ uv run python scripts/train.py exp=my-study run=baseline \
 ```
 Outputs are written to `logs/<exp>/<run>/`.
 
-### Monitor training logs with Aim UI
-The Aim repository is the `logs/` directory:
-```bash
-uv run aim up --port <PORT>
-```
-On a remote server, forward the port over SSH.
-
 ### Predict and export
 ```bash
 uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -s test

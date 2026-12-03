@@ -89,16 +89,11 @@ Each run writes to `logs/<exp>/<run>/`. This directory is not tracked by git.
 
 ## Monitoring
 
-Metrics are tracked with [Aim](https://aimstack.io/); the Aim repository is the
-`logs/` directory and the Aim experiment name is `exp`. From the repository
-root:
-
-```bash
-uv run aim up --port <PORT>
-```
-
-On a remote machine, forward the port over SSH. The validation quantity to
-watch is `tnr_at_tpr_0p9999`.
+There is no experiment tracker. Per-epoch validation metrics are written as a
+log line to `hydra.log`, and the final metrics of the best checkpoint to
+`results/best/val/val.json` and `sas.json`. The validation quantity to watch is
+`tnr_at_tpr_0p9999`. See [No metric tracking](issues/no-metric-tracking.md)
+for what this lacks.
 
 ## After training
 

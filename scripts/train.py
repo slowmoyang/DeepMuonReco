@@ -34,9 +34,6 @@ from omegaconf import DictConfig
 from omegaconf import OmegaConf
 from coolname import generate_slug
 
-import aim
-from aim.sdk.objects.image import Image
-
 import tqdm.rich
 from tqdm import TqdmExperimentalWarning
 
@@ -80,7 +77,7 @@ logging.basicConfig(level=logging.INFO)
 
 warnings.filterwarnings("ignore", category=TqdmExperimentalWarning)
 
-for name in ["matplotlib", "PIL", "aim", "h5py", "filelock"]:
+for name in ["matplotlib", "PIL", "h5py", "filelock"]:
     logging.getLogger(name).setLevel(logging.CRITICAL)
 
 # ===============================================================================
@@ -167,7 +164,6 @@ def train(
     global_state: GlobalState,
     config: DictConfig,
     amp_context: torch.autocast | nullcontext,
-    aim_run: aim.Run,
 ) -> None:
     """ """
     model.train()
@@ -198,16 +194,6 @@ def train(
 
         global_state.step += 1
 
-        aim_run.track(
-            value={
-                **{key: value.float().item() for key, value in loss_dict.items()},
-                "lr": lr_scheduler.get_last_lr()[0],
-            },
-            epoch=global_state.epoch,
-            step=global_state.step,
-            context={"subset": "train"},
-        )
-
 
 # ===============================================================================
 #
@@ -237,9 +223,6 @@ def validate(
         "loss_pt_0p5_3": MeanMetric(),
         "loss_pt_3_inf": MeanMetric(),
     }
-
-    h_sig = Hist.new.Reg(40, 0, 1).Double()
-    h_bkg = h_sig.copy()
 
     # specificity = true negative rate = background rejection rate
     # sensitivity = true positive rate = signal efficiency
@@ -283,13 +266,6 @@ def validate(
         validate_binary_metric_inputs(preds=preds, target=target)
         sas_metric.update(preds=preds, target=target)
 
-        # numpy
-        sig_mask = target == 1
-        bkg_mask = torch.logical_not(sig_mask)
-
-        h_sig.fill(preds[sig_mask].numpy())
-        h_bkg.fill(preds[bkg_mask].numpy())
-
     # ---------------------------------------------------------------------------
     #
     # ---------------------------------------------------------------------------
@@ -297,16 +273,6 @@ def validate(
         name: metric.compute().item() for name, metric in metric_dict.items()
     }
     result["tnr_at_tpr_0p9999"] = sas_metric.compute()[0].item()
-
-    # NOTE:
-    fig, ax = plt.subplots()
-    hist_plot_kwargs: dict[str, Any] = dict(ax=ax, histtype="step", density=True)
-    h_bkg.plot(label="Background Tracks", color="tab:blue", **hist_plot_kwargs)
-    h_sig.plot(label="Signal Tracks", color="tab:orange", **hist_plot_kwargs)
-    ax.set_xlabel("Score")
-    ax.set_ylabel("Density")
-    ax.legend()
-    result["dist_score"] = Image(fig)
 
     return result
 
@@ -415,7 +381,6 @@ def evaluate(
     ax.legend()
     fig.tight_layout()
     save_figure(fig=fig, path=output_dir / "roc")
-    result["roc"] = Image(fig)
 
     # ---------------------------------------------------------------------------
     # Efficiency / rejection vs pT
@@ -448,7 +413,6 @@ def evaluate(
     ax.legend(title=r"$\epsilon_{sig}$=99.99%, Validation Set")
     fig.tight_layout()
     save_figure(fig=fig, path=output_dir / "eff_pt")
-    result["eff_pt"] = Image(fig)
 
     # ---------------------------------------------------------------------------
     # background rejection vs pT (full range)
@@ -470,7 +434,6 @@ def evaluate(
     ax.legend(title=r"$\epsilon_{sig}$=99.99%, Validation Set")
     fig.tight_layout()
     save_figure(fig=fig, path=output_dir / "rej_bkg_pt")
-    result["rej_bkg_pt"] = Image(fig)
 
     return result
 
@@ -509,12 +472,10 @@ def compute_pos_weight(dataset: TrackerTrackSelectionDataset) -> Tensor:
 
 
 def run(
-    aim_run: aim.Run,
     config: DictConfig,
 ) -> None:
     """
     Args:
-        aim_run: Aim run object for logging and tracking.
         config: Configuration object containing all settings for the run.
     Returns:
         None
@@ -568,9 +529,6 @@ def run(
     # ---------------------------------------------------------------------------
     with open(run_dir / "config.yaml", "w") as file:
         OmegaConf.save(config=config, f=file, resolve=True)
-
-    aim_run.name = config.run
-    aim_run["config"] = OmegaConf.to_container(config, resolve=True)
 
     # ---------------------------------------------------------------------------
     # PyTorch setup
@@ -794,8 +752,6 @@ def run(
         _logger.info(f"Starting epoch {epoch}/{config.optim.max_epochs}...")
         global_state.epoch = epoch
 
-        aim_run.track(value=epoch, name='epoch', step=global_state.step, epoch=global_state.epoch)
-
         if epoch >= 1:
             _logger.info("Running training...")
             with sdpa_kernel_context(device, config.torch.sdpa_backend):
@@ -808,7 +764,6 @@ def run(
                     lr_scheduler=lr_scheduler,
                     device=device,
                     global_state=global_state,
-                    aim_run=aim_run,
                     config=config,
                     amp_context=amp_context,
                 )
@@ -828,16 +783,8 @@ def run(
         _logger.info("Validation completed.")
         trackers.track(f"epoch_{epoch:06d}_val")
 
-        _logger.debug(
-            f"Logging validation results to Aim and checkpointing if necessary..."
-        )
+        _logger.debug("Logging validation results and checkpointing if necessary...")
 
-        aim_run.track(
-            value=val_result,
-            epoch=global_state.epoch,
-            step=global_state.step,
-            context={"subset": "val"},
-        )
         plt.close("all")
         model_checkpoint.step(metric=val_result)
         _logger.info(f"{global_state}: {val_result}")
@@ -875,12 +822,6 @@ def run(
         output_dir=output_dir,
     )
 
-    aim_run.track(
-        value=result,
-        epoch=global_state.epoch,
-        step=global_state.step,
-        context={"subset": "best_val"},
-    )
     plt.close("all")
 
     # pick python native types to save results to json
@@ -905,32 +846,16 @@ def run(
     version_base=None,
 )
 def main(config: DictConfig) -> None:
+    if config.torch.detect_anomaly:
+        _logger.warning(
+            "PyTorch anomaly detection is enabled. This may significantly "
+            "slow down training. Use with caution."
+        )
 
-    aim_run = aim.Run(
-        repo=config.paths.log_dir,
-        experiment=config.exp,
-        log_system_params=True,
-        capture_terminal_logs=True,
-    )
-
-    try:
-        if config.torch.detect_anomaly:
-            _logger.warning(
-                "PyTorch anomaly detection is enabled. This may significantly "
-                "slow down training. Use with caution."
-            )
-
-        with torch.autograd.set_detect_anomaly(
-            mode=config.torch.detect_anomaly, check_nan=config.torch.check_nan
-        ):
-            run(aim_run=aim_run, config=config)
-    except Exception as error:
-        _logger.exception(f"An error occurred during training: {error}")
-        aim_run.close()
-        raise error
-    finally:
-        _logger.info("Closing Aim run.")
-        aim_run.close()
+    with torch.autograd.set_detect_anomaly(
+        mode=config.torch.detect_anomaly, check_nan=config.torch.check_nan
+    ):
+        run(config=config)
 
 
 if __name__ == "__main__":

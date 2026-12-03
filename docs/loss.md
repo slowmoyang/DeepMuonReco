@@ -50,8 +50,8 @@ aux:                    # optional list of batch-level auxiliary terms
   same per-element values for the pT-binned loss metrics.
 - Each `aux` entry is a module returning a scalar on the masked in-batch
   logits/targets; it is added to the total as `total += weight * value`.
-  Every component is tracked in Aim separately (`loss`, `loss_base`,
-  `loss_<name>`).
+  Every component is returned separately by `compute_loss` (`loss`,
+  `loss_base`, `loss_<name>`).
 
 Available configs:
 
@@ -116,7 +116,7 @@ With $\gamma_+ = \gamma_-$ and $m = 0$ this equals `BinaryFocalLoss`.
 Per-element focal losses still act on each track independently. The two
 auxiliary terms act on the *batch score distribution*, targeting the tail
 that defines the metric (plan.md P1 items 2 and 4). Both return a scalar and
-carry a `weight` (mixing coefficient) and a `name` (Aim logging key).
+carry a `weight` (mixing coefficient) and a `name` (key of the component, `loss_<name>`).
 
 ### `SoftMinPositiveMarginLoss` (`minpos`)
 

@@ -6,7 +6,6 @@ from torch import Tensor
 from torchmetrics import Metric
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
-import aim
 from hist import Hist
 from hist.axis import Regular
 from hist.storage import Double
@@ -114,7 +113,7 @@ class Histogram(Metric):
 
         self.histogram += histogram.hist.to(self.histogram.device)
 
-    def compute(self) -> Tensor | aim.Distribution:
+    def compute(self) -> Tensor:
         return self.histogram
 
     @cached_property

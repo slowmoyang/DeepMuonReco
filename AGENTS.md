@@ -18,7 +18,6 @@ uv run ruff format .                             # format
 uv run python scripts/train.py mode=sanity-check # 2 epochs / 1024 events; run this before any real run
 uv run python scripts/train.py exp=my-study run=baseline optim.max_epochs=100
 
-uv run aim up --port <PORT>                      # Aim UI; the Aim repo IS the logs/ directory
 uv run python scripts/select-model.py logs/<exp> -r    # best run by TNR@TPR>=99.99%, dir to stdout
 uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -s test
 uv run python scripts/export.py -c logs/<exp>/<run>/checkpoints/best.pt
@@ -58,7 +57,7 @@ Pipeline: HDF5 → `TrackerTrackSelectionDataset` → preprocessing transforms (
 
 ## Run outputs
 
-`logs/<exp>/<run>/` (gitignored, also the Aim repo):
+`logs/<exp>/<run>/` (gitignored):
 
 | Path | Content |
 | --- | --- |
@@ -74,6 +73,8 @@ Set `exp` and `run` explicitly for readable run dirs; `run` otherwise defaults t
 ## Known issue
 
 `torch.sdpa_backend` defaults to `math`, not the optimized kernel. The optimized bfloat16 SDPA CUDA path corrupts validation targets (invalid `16777216` = 2^24) on the RTX 5090. See `docs/issues/target-16777216.md`. `sdpa_kernel_context` only accepts `default` or `math`.
+
+Aim was removed and not replaced: there are no per-step training curves, and per-epoch validation metrics only appear as text in `hydra.log`. See `docs/issues/no-metric-tracking.md`.
 
 ## Documentation
 
@@ -92,3 +93,4 @@ Read these when the task touches their area:
 - `docs/study/model-hpo-lca.md` — `LatentCrossAttentionModel` capacity HPO and selected config.
 - `docs/dev/plan.md` — prioritized plan for improving TNR@TPR>=99.9%.
 - `docs/issues/target-16777216.md` — the SDPA/bfloat16 target-corruption issue.
+- `docs/issues/no-metric-tracking.md` — what was lost when Aim was removed.
