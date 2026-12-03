@@ -2,7 +2,6 @@ import os
 from pathlib import Path
 import logging
 import abc
-import resource
 import psutil
 import torch
 import pandas as pd
