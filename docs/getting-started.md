@@ -102,7 +102,7 @@ quantity to watch is `tnr_at_tpr_0p9999`.
 The train `loss` is the total loss, including the weighted auxiliary terms; the
 validation `loss` is the base criterion only. With an auxiliary loss, compare the
 validation `loss` with the train `loss_base`. See
-[No metric tracking](issues/resolved/no-metric-tracking.md) for what is still missing.
+[No metric tracking](issues/resolved/261203_no-metric-tracking.md) for what is still missing.
 
 ## After training
 
@@ -120,7 +120,7 @@ Export details are documented in [ONNX Export](onnx.md).
 
 `torch.sdpa_backend` defaults to `math` rather than the optimized kernel. The
 optimized bfloat16 SDPA CUDA path corrupts validation targets on the RTX 5090;
-see [Invalid target value 16777216](issues/target-16777216.md).
+see [Invalid target value 16777216](issues/260613_target-16777216.md).
 
 ## Where to read next
 
