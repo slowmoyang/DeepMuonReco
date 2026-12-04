@@ -1,4 +1,5 @@
 defaults:
   - default
 
-data_dir: /home/joshin/workspace-gate/DeepMuonReco/DeepMuonReco/data/mu2030pu/
+# datasets are read from ${data_root}/${data.label}/{train,val,test}.h5
+data_root: /home/joshin/workspace-gate/DeepMuonReco/DeepMuonReco/data/

@@ -1,7 +1,5 @@
 defaults:
   - default
 
-data_dir: /users/hep/joshin/store/deepmuonreco/dataset/sim-phase2-d110-v001
-train_file: ${.data_dir}/train.h5
-val_file: ${.data_dir}/val.h5
-test_file: ${.data_dir}/test.h5
+# datasets are read from ${data_root}/${data.label}/{train,val,test}.h5
+data_root: /users/hep/joshin/store/deepmuonreco/dataset/

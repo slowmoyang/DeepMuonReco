@@ -84,7 +84,7 @@ def run(
     # Data
     # ---------------------------------------------------------------------------
     dataset = TrackerTrackSelectionDataset(
-        path=config.paths[f"{split}_file"],
+        path=(Path(config.paths.data_root) / config.data.label / f"{split}.h5"),
         config=config.data,
         max_events=config.data_load[f"{split}_max_events"],
     )

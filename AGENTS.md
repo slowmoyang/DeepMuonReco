@@ -30,15 +30,15 @@ Batch submission uses `pueue` from fish scripts in `submit/` (see `submit/model-
 
 ## Configuration (Hydra)
 
-`scripts/train.py` uses `config_name="no-hit"`, **not** `default`. `configs/no-hit.yaml` extends `configs/default.yaml` and disables RPC/GEM hits. Groups: `model`, `data`, `data_load`, `optim`, `loss`, `paths`, `torch`, `hydra`, `misc`, and optional `mode`.
+`scripts/train.py` uses `config_name="phase2-no-hit"`. `configs/phase2-no-hit.yaml` extends `configs/phase2.yaml` and disables RPC/GEM hits. Groups: `model`, `data`, `data_load`, `optim`, `loss`, `paths`, `torch`, `hydra`, `misc`, and optional `mode`.
 
 Two override styles: group swaps (`model=vanilla_transformer`, `loss=bce`, `paths=uos`, `mode=dev`) and dotted keys (`model.model_dim=128`, `optim.lr=1e-4`, `torch.seed=1337`).
 
 Non-obvious config mechanics:
 
-- **Disabling an object type takes two edits.** `data.<obj>: null` drops it from the dataset and from `configure_model_in_keys`; `model.<obj>_dim: null` drops the embedder. `configs/no-hit.yaml` does both — mirror that pattern.
+- **Disabling an object type takes two edits.** `data.<obj>: null` drops it from the dataset and from `configure_model_in_keys`; `model.<obj>_dim: null` drops the embedder. `configs/phase2-no-hit.yaml` does both — mirror that pattern.
 - **Custom resolvers (`${slug:2}`, `${randbits:}`, `${len:...}`) are registered inside `scripts/train.py`.** They do not exist elsewhere. `predict.py`/`export.py` therefore load the run's already-resolved `logs/<exp>/<run>/config.yaml` (saved with `resolve=True`) rather than recomposing from `configs/`. Any consumer of a run must do the same.
-- `paths` presets select `data_dir` per machine: `khu` (default) and `uos`. Override with `paths.data_dir=/my/dir`.
+- **Data files are located as `<paths.data_root>/<data.label>/{train,val,test}.h5`.** `paths` presets set `data_root` per machine (`khu` default, `uos`); the `data` config sets `label` (the dataset directory name, e.g. `sim-phase2-d110-v001`). Override with `paths.data_root=/my/root` or `data.label=<dir>`. Runs made before this change store `paths.{train,val,test}_file` instead; to use them with `predict.py`, append `paths.data_root=<root> data.label=<dir>` as dotlist overrides.
 - `PROJECT_ROOT` (used by `paths.root_dir`) is set from `scripts/train.py` itself, so training must be launched via that script.
 - Unrecognized extra CLI args to `predict.py`/`export.py` are parsed as OmegaConf dotlist overrides merged onto the run config.
 

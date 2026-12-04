@@ -617,8 +617,10 @@ def run(
     # ---------------------------------------------------------------------------
     # Dataset
     # ---------------------------------------------------------------------------
+    data_dir = Path(config.paths.data_root) / config.data.label
+
     train_set = TrackerTrackSelectionDataset(
-        path=config.paths.train_file,
+        path=(data_dir / "train.h5"),
         config=config.data,
         max_events=config.data_load.train_max_events,
     )
@@ -627,7 +629,7 @@ def run(
     train_set.summarize(path=(run_dir / "train-set-summary.json"), verbose=True)
 
     val_set = TrackerTrackSelectionDataset(
-        path=config.paths.val_file,
+        path=(data_dir / "val.h5"),
         config=config.data,
         max_events=config.data_load.val_max_events,
     )
@@ -880,7 +882,7 @@ def run(
 
 @hydra.main(
     config_path="../configs",
-    config_name="no-hit",
+    config_name="phase2-no-hit",
     version_base=None,
 )
 def main(config: DictConfig) -> None:

@@ -1,5 +1,7 @@
 # preprocessing parameters are determined from mu2030pu
 
+label: sim-phase2-d110-v001 # phase2 simulation
+
 tracker_track:
   features: [px, py, pz, vx, vy, vz, charge]
   dim: ${len:${.features}}

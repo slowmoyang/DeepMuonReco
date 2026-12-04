@@ -29,15 +29,18 @@ without a separate activation step. Training assumes a CUDA device
 ## Data
 
 Training uses three HDF5 splits (`train.h5`, `val.h5`, `test.h5`) produced from
-DeepMuonReco ntuples. The directory is selected by a `paths` preset:
+DeepMuonReco ntuples. They are read from `<paths.data_root>/<data.label>/`:
+the `paths` preset sets the root directory per machine, and the `data` config
+sets `label`, the dataset directory name (`sim-phase2-d110-v001` for
+`data=mu2030pu`).
 
-| Preset | `data_dir` |
+| Preset | `data_root` |
 | --- | --- |
-| `khu` (default) | `/users/hep/joshin/store/muonly/dataset/` |
-| `uos` | `/home/joshin/workspace-gate/DeepMuonReco/DeepMuonReco/data/mu2030pu/` |
+| `khu` (default) | `/users/hep/joshin/store/deepmuonreco/dataset/` |
+| `uos` | `/home/joshin/workspace-gate/DeepMuonReco/DeepMuonReco/data/` |
 
-Select another preset with `paths=uos`, or point to an arbitrary directory with
-`paths.data_dir=/my/dir`. See [Dataset](data/data.md) for sample contents and
+Select another preset with `paths=uos`, or point elsewhere with
+`paths.data_root=/my/root` and `data.label=<dir>`. See [Dataset](data/data.md) for sample contents and
 [Data Format](data/data-format.md) for tensor shapes and preprocessing.
 
 ## First run: sanity check
@@ -57,8 +60,8 @@ uv run python scripts/train.py exp=my-study run=baseline optim.max_epochs=100
 ```
 
 Configuration is composed by [Hydra](https://hydra.cc/) from `configs/`.
-`scripts/train.py` loads `configs/no-hit.yaml`, which extends
-`configs/default.yaml` and disables the RPC and GEM hit inputs. Defaults are
+`scripts/train.py` loads `configs/phase2-no-hit.yaml`, which extends
+`configs/phase2.yaml` and disables the RPC and GEM hit inputs. Defaults are
 `model=latent_cross_attention`, `data=mu2030pu`, `loss=focal`, `paths=khu`.
 
 Two override styles are available:
