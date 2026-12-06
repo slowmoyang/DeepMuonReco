@@ -1,1 +1,50 @@
-name: sim-run3-singlemu-v001
+# preprocessing parameters are determined from the training set of sim-run3-singlemu-v001
+
+name: sim-run3-singlemu-v001 # run3 simulation
+
+tracker_track:
+  features: [px, py, pz, vx, vy, vz, charge]
+  dim: ${len:${.features}}
+  preprocessing:
+    - _target_: muonly.data.transforms.SignedLog1p
+      index: [0, 1, 2, 3, 4, 5]
+    - _target_: muonly.data.transforms.MinMaxScaling
+      input_min: [-14.814, -15.082, -15.148, -4.457, -4.647, -6.585, -1]
+      input_max: [+14.340, +15.309, +15.646, +4.692, +4.744, +6.497, +1]
+  is_good: true
+  target: track_is_trk_muon
+
+dt_segment:
+  features: [pos_x, pos_y, pos_z, dir_x, dir_y, dir_z]
+  dim: ${len:${.features}}
+  preprocessing:
+  - _target_: muonly.data.transforms.MinMaxScaling
+    input_min: [-782.822, -720.575, -653.001, -1, -1, -1]
+    input_max: [+782.145, +720.512, +652.125, +1, +1, +1]
+
+csc_segment:
+  features: [pos_x, pos_y, pos_z, dir_x, dir_y, dir_z]
+  dim: ${len:${.features}}
+  preprocessing:
+  - _target_: muonly.data.transforms.MinMaxScaling
+    input_min: [-686.571, -685.927, -1037.799, -1, -1, -1]
+    input_max: [+686.982, +685.447, +1037.799, +1, +1, +1]
+
+# no GEM segments in run3 (ME0 is phase2 only); the model needs gem_segment_dim: null
+gem_segment: null
+
+rpc_hit:
+  features: [pos_x, pos_y, pos_z]
+  dim: ${len:${.features}}
+  preprocessing:
+  - _target_: muonly.data.transforms.MinMaxScaling
+    input_min: [-754.477, -704.550, -1066.155]
+    input_max: [+754.477, +704.550, +1066.155]
+
+gem_hit:
+  features: [pos_x, pos_y, pos_z]
+  dim: ${len:${.features}}
+  preprocessing:
+  - _target_: muonly.data.transforms.MinMaxScaling
+    input_min: [-241.467, -241.391, -571.812]
+    input_max: [+241.467, +241.391, +571.812]

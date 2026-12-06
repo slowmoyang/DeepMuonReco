@@ -1,1 +1,6 @@
+# same features and preprocessing as the run3 simulation used for training
+defaults:
+  - run3-mc
+  - _self_
+
 name: data-run3-muon0-2024cde-v001
