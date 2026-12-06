@@ -76,7 +76,7 @@ def run(
 
     td_model = TensorDictModule(
         module=model,
-        in_keys=configure_model_in_keys(config=config),
+        in_keys=configure_model_in_keys(config=config.dataset),
         out_keys=["logits"],
     )
 

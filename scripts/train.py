@@ -607,7 +607,7 @@ def run(
 
     td_model = TensorDictModule(
         module=(compiled_model if compiled_model is not None else model),
-        in_keys=configure_model_in_keys(config=config),
+        in_keys=configure_model_in_keys(config=config.dataset),
         out_keys=[
             "logits",
         ],
