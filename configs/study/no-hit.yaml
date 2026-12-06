@@ -1,13 +1,6 @@
 # @package _global_
 
-defaults:
-  - phase2
-  - _self_
-  - mode: null
-
-exp: phase2-no-hit
-
-data:
+dataset:
   rpc_hit: null
   gem_hit: null
 

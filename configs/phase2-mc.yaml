@@ -1,0 +1,11 @@
+# @package _global_
+
+defaults:
+  - base
+  - dataset: phase2-mc
+  - _self_
+  - study: null
+  - mode: null
+
+exp: phase2
+run: ${now:%y%m%d-%H%M%S}_${slug:2}

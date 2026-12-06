@@ -171,10 +171,10 @@ def run(
     # ------------------------------------------------------------------------
     wrapper = Phase2NoHitModelWrapper(
         model=model,
-        tracker_track_preprocessing=build_preprocessing(config.data.tracker_track),
-        dt_segment_preprocessing=build_preprocessing(config.data.dt_segment),
-        csc_segment_preprocessing=build_preprocessing(config.data.csc_segment),
-        gem_segment_preprocessing=build_preprocessing(config.data.gem_segment),
+        tracker_track_preprocessing=build_preprocessing(config.dataset.tracker_track),
+        dt_segment_preprocessing=build_preprocessing(config.dataset.dt_segment),
+        csc_segment_preprocessing=build_preprocessing(config.dataset.csc_segment),
+        gem_segment_preprocessing=build_preprocessing(config.dataset.gem_segment),
     ).eval()
 
     # ------------------------------------------------------------------------

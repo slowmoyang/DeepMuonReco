@@ -1,5 +1,5 @@
 defaults:
   - default
 
-# datasets are read from ${data_root}/${data.label}/{train,val,test}.h5
+# datasets are read from ${data_root}/${dataset.name}/{train,val,test}.h5
 data_root: /users/hep/joshin/store/deepmuonreco/dataset/

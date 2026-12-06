@@ -159,7 +159,7 @@ def run(
     # ---------------------------------------------------------------------------
     dataset = TrackerTrackSelectionDataset(
         path=config.paths[f"{split}_file"],
-        config=config.data,
+        config=config.dataset,
         max_events=max_events,
     )
     _logger.info(f"Number of events: {len(dataset)}")

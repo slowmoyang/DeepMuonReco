@@ -84,13 +84,13 @@ def run(
     # Data
     # ---------------------------------------------------------------------------
     dataset = TrackerTrackSelectionDataset(
-        path=(Path(config.paths.data_root) / config.data.label / f"{split}.h5"),
-        config=config.data,
+        path=(Path(config.paths.data_root) / config.dataset.name / f"{split}.h5"),
+        config=config.dataset,
         max_events=config.data_load[f"{split}_max_events"],
     )
     _logger.info(f"Number of test examples: {len(dataset)}")
 
-    preprocessing = configure_preprocessing(config.data)
+    preprocessing = configure_preprocessing(config.dataset)
     dataset.apply_(preprocessing)
 
     loader = DataLoader(

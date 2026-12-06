@@ -617,11 +617,11 @@ def run(
     # ---------------------------------------------------------------------------
     # Dataset
     # ---------------------------------------------------------------------------
-    data_dir = Path(config.paths.data_root) / config.data.label
+    data_dir = Path(config.paths.data_root) / config.dataset.name
 
     train_set = TrackerTrackSelectionDataset(
         path=(data_dir / "train.h5"),
-        config=config.data,
+        config=config.dataset,
         max_events=config.data_load.train_max_events,
     )
     trackers.track("train_set_instantiated")
@@ -630,7 +630,7 @@ def run(
 
     val_set = TrackerTrackSelectionDataset(
         path=(data_dir / "val.h5"),
-        config=config.data,
+        config=config.dataset,
         max_events=config.data_load.val_max_events,
     )
     trackers.track("val_set_instantiated")
@@ -639,7 +639,7 @@ def run(
     # ---------------------------------------------------------------------------
     # Preprocessing
     # ---------------------------------------------------------------------------
-    preprocessing = configure_preprocessing(config.data)
+    preprocessing = configure_preprocessing(config.dataset)
 
     train_set.apply_(preprocessing)
     trackers.track("preprocessing training set completed")
@@ -882,7 +882,7 @@ def run(
 
 @hydra.main(
     config_path="../configs",
-    config_name="phase2-no-hit",
+    config_name="phase2-mc",
     version_base=None,
 )
 def main(config: DictConfig) -> None:

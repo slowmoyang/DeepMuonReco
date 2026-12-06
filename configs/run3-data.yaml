@@ -1,0 +1,10 @@
+# @package _global_
+
+defaults:
+  - base
+  - dataset: run3-data
+  - _self_
+  - mode: null
+
+exp: run3-mc
+run: ${now:%y%m%d-%H%M%S}_${slug:2}
