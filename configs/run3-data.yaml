@@ -6,7 +6,7 @@ defaults:
   - _self_
   - mode: null
 
-exp: run3-mc
+exp: run3-data
 run: ${now:%y%m%d-%H%M%S}_${slug:2}
 
 model:
