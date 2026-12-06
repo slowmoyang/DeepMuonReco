@@ -94,7 +94,7 @@ def run(
     # Data (RAW features: preprocessing is baked into the ONNX graph)
     # ---------------------------------------------------------------------------
     dataset = TrackerTrackSelectionDataset(
-        path=config.paths[f"{split}_file"],
+        path=(Path(config.paths.data_root) / config.dataset.name / f"{split}.h5"),
         config=config.dataset,
         max_events=config.data_load[f"{split}_max_events"],
     )

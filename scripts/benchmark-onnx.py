@@ -158,7 +158,7 @@ def run(
     # invoke the model per event in production.
     # ---------------------------------------------------------------------------
     dataset = TrackerTrackSelectionDataset(
-        path=config.paths[f"{split}_file"],
+        path=(Path(config.paths.data_root) / config.dataset.name / f"{split}.h5"),
         config=config.dataset,
         max_events=max_events,
     )
