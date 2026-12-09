@@ -1,0 +1,4 @@
+- path: "/users/hep/joshin/store/deepmuonreco/dataset/data-run3-muon0-2024cde-v001/train.root"
+  label: "Data (2024C-E, Muon0)"
+- path: "/users/hep/joshin/store/deepmuonreco/dataset/sim-run3-singlemu-v001/train.root"
+  label: "Simulation (Run3, Single muon gun)"

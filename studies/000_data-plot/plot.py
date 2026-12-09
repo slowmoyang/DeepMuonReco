@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import mplhep as mh
 import numpy as np
 import uproot
+import yaml
 
 TREE = "deepMuonRecoNtuplizer/tree"
 
@@ -31,7 +32,7 @@ MULTIPLICITIES = {
 }
 
 
-def fill(path: Path) -> dict[str, hist.Hist]:
+def fill(path: str) -> dict[str, hist.Hist]:
     """Fill the histograms of one ROOT file, keyed by axis name."""
     kinematics = {branch: hist.Hist(axis) for branch, axis in KINEMATICS.items()}
     multiplicities = {branch: hist.Hist(axis) for branch, axis in MULTIPLICITIES.items()}
@@ -47,14 +48,12 @@ def fill(path: Path) -> dict[str, hist.Hist]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-i", "--input", type=Path, nargs="+", required=True, help="ROOT files")
-    parser.add_argument("--label", nargs="+", required=True, help="legend label of each input")
+    parser.add_argument("-c", "--config", type=Path, required=True, help="YAML list of {path, label}")
     parser.add_argument("-o", "--output", type=Path, required=True, help="output directory")
     args = parser.parse_args()
-    if len(args.input) != len(args.label):
-        parser.error("--input and --label must have the same length")
 
-    hists = {label: fill(path) for label, path in zip(args.label, args.input)}
+    samples = yaml.safe_load(args.config.read_text())
+    hists = {sample["label"]: fill(sample["path"]) for sample in samples}
 
     mh.style.use("CMS")
     args.output.mkdir(parents=True, exist_ok=True)
