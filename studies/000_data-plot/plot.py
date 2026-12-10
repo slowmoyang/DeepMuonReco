@@ -21,14 +21,14 @@ KINEMATICS = {
     "track_phi": hist.axis.Regular(64, -np.pi, np.pi, name="track_phi", label=r"Track $\phi$"),
 }
 
-# branch -> axis of its length per event
+# branch -> axis of its length per event, with half-integer edges so no count sits on an edge
 MULTIPLICITIES = {
-    "track_pt": hist.axis.Regular(120, 0, 12000, name="n_track", label="Number of tracker tracks"),
-    "dt_seg_rawid": hist.axis.Regular(80, 0, 80, name="n_dt_seg", label="Number of DT segments"),
-    "csc_seg_rawid": hist.axis.Regular(150, 0, 150, name="n_csc_seg", label="Number of CSC segments"),
-    "gem_seg_rawid": hist.axis.Regular(60, 0, 60, name="n_gem_seg", label="Number of GEM segments"),
-    "rpc_hit_rawid": hist.axis.Regular(80, 0, 80, name="n_rpc_hit", label="Number of RPC hits"),
-    "gem_hit_rawid": hist.axis.Regular(100, 0, 1000, name="n_gem_hit", label="Number of GEM hits"),
+    "track_pt": hist.axis.Regular(120, -0.5, 12000 - 0.5, name="n_track", label="Number of tracker tracks"),
+    "dt_seg_rawid": hist.axis.Regular(80, -0.5, 80 - 0.5, name="n_dt_seg", label="Number of DT segments"),
+    "csc_seg_rawid": hist.axis.Regular(150, -0.5, 150 - 0.5, name="n_csc_seg", label="Number of CSC segments"),
+    "gem_seg_rawid": hist.axis.Regular(60, -0.5, 60 - 0.5, name="n_gem_seg", label="Number of GEM segments"),
+    "rpc_hit_rawid": hist.axis.Regular(80, -0.5, 80 - 0.5, name="n_rpc_hit", label="Number of RPC hits"),
+    "gem_hit_rawid": hist.axis.Regular(100, -0.5, 1000 - 0.5, name="n_gem_hit", label="Number of GEM hits"),
 }
 
 
