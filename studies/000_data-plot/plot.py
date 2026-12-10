@@ -69,7 +69,7 @@ def main():
             ax.legend(loc="upper right")
             mh.yscale_legend(ax, soft_fail=True)
             mh.cms.text("Internal", ax=ax)
-            fig.savefig(args.output / f"{name}_{yscale}.png")
+            fig.savefig(args.output / f"{name}_{yscale}.png", bbox_inches="tight")
             plt.close(fig)
 
 
