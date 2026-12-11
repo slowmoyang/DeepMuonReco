@@ -1,6 +1,6 @@
 from pathlib import Path
 import logging
-from typing import Self, cast
+from typing import Self
 import json
 import h5py as h5
 import numpy as np
