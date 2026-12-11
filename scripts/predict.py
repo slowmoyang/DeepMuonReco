@@ -82,6 +82,10 @@ def run(
     # ---------------------------------------------------------------------------
     # Data
     # ---------------------------------------------------------------------------
+    split = str(data_path)
+    if split in ["train", "val", "test"]:
+        data_path = Path(config.paths.data_root) / config.dataset.name / f"{split}.h5"
+
     dataset = TrackerTrackSelectionDataset(
         path=data_path,
         config=config.dataset,
@@ -156,7 +160,10 @@ def main() -> None:
         dest="data_path",
         type=Path,
         required=True,
-        help="Path to the input data file (e.g., 'data/test.h5')",
+        help=(
+            "Path to the input data file (e.g., 'data/test.h5'), "
+            "or one of 'train', 'val' and 'test' to use the dataset's split"
+        ),
     )
     parser.add_argument(
         "-o",
