@@ -29,10 +29,16 @@ without a separate activation step. Training assumes a CUDA device
 ## Data
 
 Training uses three HDF5 splits (`train.h5`, `val.h5`, `test.h5`) produced from
-DeepMuonReco ntuples. They are read from `<paths.data_root>/<data.label>/`:
-the `paths` preset sets the root directory per machine, and the `data` config
-sets `label`, the dataset directory name (`sim-phase2-d110-v001` for
-`data=mu2030pu`).
+DeepMuonReco ntuples. They are read from `<paths.data_root>/<dataset.name>/`.
+The `paths` preset sets the root directory for each machine. The `dataset`
+config sets `name`, which is the dataset directory name, along with the input
+features, the target and the preprocessing.
+
+| Dataset config | `name` |
+| --- | --- |
+| `phase2-mc` (default) | `sim-phase2-d110-v001` |
+| `run3-mc` | `sim-run3-singlemu-v001` |
+| `run3-data` | `data-run3-muon0-2024cde-v001` |
 
 | Preset | `data_root` |
 | --- | --- |
@@ -40,7 +46,7 @@ sets `label`, the dataset directory name (`sim-phase2-d110-v001` for
 | `uos` | `/home/joshin/workspace-gate/DeepMuonReco/DeepMuonReco/data/` |
 
 Select another preset with `paths=uos`, or point elsewhere with
-`paths.data_root=/my/root` and `data.label=<dir>`. See [Dataset](data/data.md) for sample contents and
+`paths.data_root=/my/root` and `dataset.name=<dir>`. See [Dataset](data/data.md) for sample contents and
 [Data Format](data/data-format.md) for tensor shapes and preprocessing.
 
 ## First run: sanity check
@@ -60,14 +66,24 @@ uv run python scripts/train.py exp=my-study run=baseline optim.max_epochs=100
 ```
 
 Configuration is composed by [Hydra](https://hydra.cc/) from `configs/`.
-`scripts/train.py` loads `configs/phase2-no-hit.yaml`, which extends
-`configs/phase2.yaml` and disables the RPC and GEM hit inputs. Defaults are
-`model=latent_cross_attention`, `data=mu2030pu`, `loss=focal`, `paths=khu`.
+By default, `scripts/train.py` loads `configs/phase2-mc.yaml`. It extends
+`configs/base.yaml` and selects `dataset=phase2-mc`, with all inputs enabled,
+including the RPC and GEM hits. The other defaults are
+`model=latent_cross_attention`, `loss=focal` and `paths=khu`. To train on Run 3,
+select another top-level config:
+
+```bash
+uv run python scripts/train.py --config-name run3-mc    # Run 3 simulation
+uv run python scripts/train.py --config-name run3-data  # Run 3 collision data
+```
+
+Run 3 has no GEM segments, so these configs set `model.gem_segment_dim: null`.
 
 Two override styles are available:
 
 - **Config groups**, which swap a whole file:
-  `model=vanilla_transformer`, `loss=bce`, `paths=uos`, `mode=dev`.
+  `model=vanilla_transformer`, `loss=bce`, `paths=uos`, `mode=dev`,
+  `study=no-hit` (Phase-2 only; drops the RPC and GEM hit inputs).
 - **Dotted keys**, which override single values:
   `model.model_dim=128`, `optim.lr=1e-4`, `data_load.batch_size=256`,
   `torch.seed=20260710`.
@@ -83,9 +99,10 @@ Each run writes to `logs/<exp>/<run>/`. This directory is not tracked by git.
 | --- | --- |
 | `config.yaml` | Fully resolved configuration; the reproducibility record of the run. |
 | `checkpoints/best.pt` | Best checkpoint, selected on validation loss. |
-| `results/best/val.json` | Final validation metrics of the best checkpoint (AUROC and others). |
-| `results/best/sas.json` | TNR and score threshold at TPR = 0.99, 0.999, 0.9999, 0.99999. |
-| `results/best/*.png`, `*.pdf` | ROC curve, and efficiency and rejection versus track `pT`. |
+| `results/best/val/val.json` | Final validation metrics of the best checkpoint (AUROC and others). |
+| `results/best/val/sas.json` | TNR and score threshold at TPR = 0.99, 0.999, 0.9999, 0.99999. |
+| `results/best/val/*.png`, `*.pdf` | ROC curve, and efficiency and rejection versus track `pT`. |
+| `train-set-summary.json` | Statistics of the training set. |
 | `model-summary.txt` | Layer summary and parameter counts. |
 | `hydra.log` | Job log. |
 | `memory.csv`, `cuda-memory.csv` | Host and device memory traces. |
@@ -117,6 +134,16 @@ uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -i test
 uv run python scripts/export.py -c logs/<exp>/<run>/checkpoints/best.pt
 ```
 
+`predict.py -i` takes a split name (`train`, `val`, `test`) or the path to an
+HDF5 file. By default, the scores are written to
+`logs/<exp>/<run>/predictions/<checkpoint stem>/<split or file name>.h5`; use
+`-o` to choose another path. Both scripts use the run's saved `config.yaml`, not
+`configs/`. Any extra `key=value` arguments override that config.
+
+The ONNX export supports only the Phase-2 no-hit input layout: tracks plus DT,
+CSC and GEM segments. Train with `study=no-hit` if the model is to be exported.
+A model trained with the default `phase2-mc` config uses RPC and GEM hits, which
+the export would drop without warning. Run 3 models cannot be exported yet.
 Export details are documented in [ONNX Export](onnx.md).
 
 ## Known issue

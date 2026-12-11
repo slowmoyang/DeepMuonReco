@@ -4,10 +4,10 @@ This document describes the tensor shapes and dtypes of the model inputs and out
 It is intended as a reference for exporting trained models to ONNX.
 
 Sources:
-- Object definitions and preprocessing: `configs/data/mu2030pu.yaml`
+- Object definitions and preprocessing: `configs/dataset/*.yaml` (`phase2-mc`,
+  `run3-mc`, `run3-data`)
 - Tensor construction and batching: `src/muonly/data/datasets/tracker_track_selection.py`
-- Model `forward()` signature: `src/muonly/nn/models/vanilla_transformer.py`,
-  `src/muonly/nn/models/latent_attention.py`
+- Model `forward()` signature: `src/muonly/nn/models/*.py`
 - Active-key selection: `src/muonly/data/utils.py` (`configure_model_in_keys`)
 
 ## Overview
@@ -39,8 +39,8 @@ In `TrackerTrackSelectionDataset`, features are stacked with
 
 The raw model `forward()` consumes **12 tensors**: 6 feature tensors + 6 boolean
 masks. The training pipeline wraps the model in a `TensorDictModule` that unpacks
-these keys from the batch `TensorDict`; for ONNX export, bypass that wrapper and pass
-the 12 tensors directly.
+these keys from the batch `TensorDict`. ONNX export does not use that wrapper; it
+uses `Phase2NoHitModelWrapper`, which takes 8 raw tensors (see [ONNX Export](../onnx.md)).
 
 | input | shape | dtype | feature order / meaning |
 |---|---|---|---|
@@ -59,12 +59,15 @@ the 12 tensors directly.
 
 Notes:
 - Mask convention: `True` = real data, `False` = padding. Padding value = `0`.
-- `VanillaTransformerModel` requires all 12 inputs.
-  `LatentAttentionModel` makes `gem_segment`, `rpc_hit`, `gem_hit` (and their masks)
-  optional (`None` default).
+- `VanillaTransformerModel` requires all 12 inputs. `LatentCrossAttentionModel`
+  (the default), `LatentAttentionModel` and `CrossAttentionModel` make
+  `gem_segment`, `rpc_hit`, `gem_hit` (and their masks) optional (`None` default).
 - `configure_model_in_keys` (`src/muonly/data/utils.py`) determines which keys are
-  active from `config.data.*` flags. `tracker_track` is mandatory; the rest can be
-  disabled. Only export the inputs your configuration actually enables.
+  active from the dataset config: an object type is active when `dataset.<obj>` is
+  present and not null. `tracker_track`, `dt_segment` and `csc_segment` are
+  required; `gem_segment`, `rpc_hit` and `gem_hit` can be disabled. Disabling one
+  also needs `model.<obj>_dim: null` (see `configs/study/no-hit.yaml`; the Run 3
+  configs disable `gem_segment`).
 
 ## Model output
 
@@ -94,12 +97,14 @@ These keys exist in the collated `TensorDict` but are **not** consumed by `forwa
 ## Preprocessing
 
 Feature preprocessing happens **inside the Dataset, before the model**
-(`configs/data/mu2030pu.yaml`):
+(`dataset.<obj>.preprocessing` in `configs/dataset/*.yaml`):
 
 - `tracker_track`: `SignedLog1p` on indices `[0..5]` (px,py,pz,vx,vy,vz), then
   `MinMaxScaling`.
 - `dt/csc/gem_segment`, `rpc/gem_hit`: `MinMaxScaling` only.
 
 The `input_min` / `input_max` constants per object type are in
-`configs/data/mu2030pu.yaml`. **An ONNX-exported model expects already-preprocessed
-inputs** — replicate these transforms in the inference pipeline upstream of the model.
+`configs/dataset/*.yaml` and are computed with `scripts/get-prep-params.py`. The bare
+model therefore expects already-preprocessed inputs. The ONNX export bakes these
+transforms into the graph, so an exported model takes **raw** features (see
+[ONNX Export](../onnx.md)).

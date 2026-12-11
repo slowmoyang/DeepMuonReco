@@ -269,7 +269,7 @@ Any cleaning or dataset splitting must therefore happen in a separate step.
 ## Branches Used for Training
 
 The ntuple contains more information than the current models consume.
-[`configs/data/mu2030pu.yaml`](../../configs/data/mu2030pu.yaml) selects:
+[`configs/dataset/phase2-mc.yaml`](../../configs/dataset/phase2-mc.yaml) selects:
 
 | Model object | Ntuple branches used as features |
 | --- | --- |

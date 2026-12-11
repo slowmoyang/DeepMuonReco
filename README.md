@@ -20,8 +20,10 @@ uv run python scripts/train.py mode=sanity-check
 ```
 
 ### Training
-Configuration is composed by Hydra from `configs/`. Swap config groups
-(`model=`, `loss=`, `data=`, `paths=`, `mode=`) or override individual keys:
+Configuration is composed by Hydra from `configs/`. The default is the Phase-2
+simulation (`phase2-mc`); select Run 3 with `--config-name run3-mc` or
+`--config-name run3-data`. Swap config groups (`model=`, `loss=`, `paths=`,
+`mode=`, `study=`) or override individual keys:
 ```bash
 uv run python scripts/train.py exp=my-study run=baseline \
     model=latent_cross_attention model.model_dim=128 \
@@ -34,3 +36,5 @@ Outputs are written to `logs/<exp>/<run>/`.
 uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -i test
 uv run python scripts/export.py -c logs/<exp>/<run>/checkpoints/best.pt
 ```
+`-i` takes a split name (`train`, `val`, `test`) or an HDF5 path. ONNX export
+supports only models trained with `study=no-hit`; see [docs/onnx.md](docs/onnx.md).
