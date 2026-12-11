@@ -57,6 +57,39 @@ def build_preprocessing(obj_config: DictConfig) -> nn.Sequential:
     return nn.Sequential(*instantiate(obj_config["preprocessing"]))
 
 
+def check_input_layout(config: DictConfig) -> None:
+    """Fail unless the run uses the input layout of ``Phase2NoHitModelWrapper``.
+
+    The wrapper feeds tracker tracks and DT, CSC and GEM segments, and passes
+    ``rpc_hit=gem_hit=None`` to the model. A model trained with RPC or GEM hits
+    would otherwise be exported without them, and the export and its
+    torch-vs-ONNXRuntime check would both still pass.
+    """
+    dataset = config.dataset
+    model = config.model
+    prefix = (
+        "Cannot export: the ONNX wrapper supports only the Phase-2 no-hit input layout"
+    )
+
+    if not dataset.get("gem_segment") or model.get("gem_segment_dim") is None:
+        raise ValueError(
+            f"{prefix}, but the run does not use gem_segment, which the wrapper "
+            "requires. Exporting models without GEM segments (e.g. Run 3) is not "
+            "supported yet."
+        )
+
+    enabled_hits = [
+        key
+        for key in ("rpc_hit", "gem_hit")
+        if dataset.get(key) or model.get(f"{key}_dim") is not None
+    ]
+    if enabled_hits:
+        raise ValueError(
+            f"{prefix}, but the run uses {', '.join(enabled_hits)}, which the "
+            "wrapper would drop. Train with study=no-hit to get an exportable model."
+        )
+
+
 def make_dummy_inputs() -> tuple[torch.Tensor, ...]:
     """Synthetic raw (pre-preprocessing) inputs matching the wrapper signature.
 
@@ -155,6 +188,8 @@ def run(
     config = OmegaConf.merge(base_config, cli_config)
     if not isinstance(config, DictConfig):
         raise ValueError("Expected config to be a DictConfig")
+
+    check_input_layout(config)
 
     # ------------------------------------------------------------------------
     # Model (export on CPU)

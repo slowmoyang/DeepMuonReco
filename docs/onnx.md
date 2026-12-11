@@ -7,13 +7,13 @@ ONNXRuntime) feed **raw** features and read logits directly.
 Sources:
 - Export script: `scripts/export.py`
 - Model wrapper: `src/muonly/utils/onnx.py` (`Phase2NoHitModelWrapper`)
-- Input/output tensor reference: `docs/data-format.md`
+- Input/output tensor reference: [Data Format](data/data-format.md)
 
 ## Why a wrapper
 
 The bare model expects **already-preprocessed** inputs — the training pipeline
 applies `SignedLog1p` / `MinMaxScaling` inside the `Dataset`, before the model
-(`docs/data-format.md`). If exported alone, every consumer would have to replicate
+([Data Format](data/data-format.md)). If exported alone, every consumer would have to replicate
 those transforms upstream.
 
 `Phase2NoHitModelWrapper` (`src/muonly/utils/onnx.py`) wraps the model together
@@ -21,9 +21,23 @@ with the per-object preprocessing modules. Its `forward()` runs preprocessing th
 model inference, so the exported `.onnx` accepts **raw** features and the transforms
 become graph constants.
 
-The wrapper targets the **no-hit** configuration: `rpc_hit` and `gem_hit` disabled
-(`config.data.rpc_hit = null`, `gem_hit = null`). It accepts 8 inputs and passes
-`rpc_hit=gem_hit=None` to the underlying model.
+The wrapper targets the **Phase-2 no-hit** configuration: GEM segments enabled,
+`rpc_hit` and `gem_hit` disabled (`dataset.rpc_hit: null`, `dataset.gem_hit: null`,
+as set by `study=no-hit`). It accepts 8 inputs and passes `rpc_hit=gem_hit=None` to
+the underlying model.
+
+`scripts/export.py` checks the run's `config.yaml` before exporting and stops with
+an error if the run does not match this layout:
+
+- RPC or GEM hits enabled (e.g. the default `phase2-mc` config without
+  `study=no-hit`): the exported graph would silently ignore them.
+- GEM segments disabled (the Run 3 configs): the wrapper has no way to omit them.
+
+To export, train with `study=no-hit`:
+
+```bash
+uv run python scripts/train.py study=no-hit exp=<exp> run=<run>
+```
 
 ## Inputs and output
 
@@ -41,16 +55,17 @@ The wrapper targets the **no-hit** configuration: `rpc_hit` and `gem_hit` disabl
 | `gem_segment_data_mask` | `(B, L_gem)` | bool |
 
 Output: `logits (B, L_trk)`, float32, **pre-sigmoid**. Apply `sigmoid` and read
-only positions where `tracker_track_data_mask` is `True`. (`LatentAttentionModel`
-does not zero padded positions — see `docs/data-format.md`.)
+only positions where `tracker_track_data_mask` is `True`. (The models do not zero
+padded positions — see [Data Format](data/data-format.md).)
 
-Feature order per object type and raw value ranges: see `docs/data-format.md` and
-the run's `config.yaml` (`data.<object>.features` / `preprocessing`).
+Feature order per object type and raw value ranges: see [Data Format](data/data-format.md)
+and the run's `config.yaml` (`dataset.<object>.features` / `preprocessing`).
 
 ## How `scripts/export.py` works
 
 1. Load the run's `config.yaml` and checkpoint (`["model"]` state dict) on CPU,
-   mirroring `scripts/predict.py`.
+   mirroring `scripts/predict.py`, and check that the run uses the Phase-2 no-hit
+   input layout (see above).
 2. Build per-object preprocessing as `nn.Sequential(*instantiate(cfg.preprocessing))`.
    - **Not** `configure_preprocessing` / `Compose`: `Compose` is a plain class, so
      its transform buffers (`MinMaxScaling` min/max) would not register as submodule
@@ -82,7 +97,7 @@ attention encoders, yielding NaNs.
 ## Usage
 
 ```bash
-python scripts/export.py -c logs/<exp>/<run>/checkpoints/best.pt
+uv run python scripts/export.py -c logs/<exp>/<run>/checkpoints/best.pt
 ```
 
 - `-c/--ckpt` (required): checkpoint path.
