@@ -154,12 +154,9 @@ def verify(
     with torch.inference_mode():
         torch_logits = wrapper(*dummy_inputs).cpu().numpy()
 
-    session = ort.InferenceSession(
-        str(output_path), providers=["CPUExecutionProvider"]
-    )
+    session = ort.InferenceSession(str(output_path), providers=["CPUExecutionProvider"])
     ort_feeds = {
-        name: tensor.cpu().numpy()
-        for name, tensor in zip(INPUT_NAMES, dummy_inputs)
+        name: tensor.cpu().numpy() for name, tensor in zip(INPUT_NAMES, dummy_inputs)
     }
     ort_logits = np.asarray(session.run(OUTPUT_NAMES, ort_feeds)[0])
 
