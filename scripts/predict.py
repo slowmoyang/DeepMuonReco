@@ -45,11 +45,13 @@ def extend_hdf5_dataset(dataset: h5.Dataset, new_data: np.ndarray) -> None:
 def run(
     ckpt_path: Path,
     data_path: Path,
-    output_path: Path,
+    output_path: Path | None,
     args_list: list[str],
 ) -> None:
     """ """
     run_dir = ckpt_path.parents[1]
+    if output_path is None:
+        output_path = run_dir / "predictions" / ckpt_path.stem / f"{data_path.stem}.h5"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     base_config = OmegaConf.load(run_dir / "config.yaml")
@@ -170,8 +172,10 @@ def main() -> None:
         "--output",
         dest="output_path",
         type=Path,
-        required=True,
-        help="Path to the output HDF5 file (e.g., 'predictions/test.h5')",
+        help=(
+            "Path to the output HDF5 file; if omitted, "
+            "<run>/predictions/<checkpoint stem>/<split or file name>.h5"
+        ),
     )
     args, unknown_args = parser.parse_known_args()
 

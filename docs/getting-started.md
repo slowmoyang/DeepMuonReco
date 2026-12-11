@@ -111,7 +111,7 @@ validation `loss` with the train `loss_base`. See
 
 ```bash
 # per-track scores written to HDF5
-uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -i <data>/test.h5 -o logs/<exp>/<run>/predictions/test.h5
+uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -i test
 
 # ONNX export with preprocessing baked into the graph
 uv run python scripts/export.py -c logs/<exp>/<run>/checkpoints/best.pt
