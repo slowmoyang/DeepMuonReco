@@ -31,6 +31,6 @@ Outputs are written to `logs/<exp>/<run>/`.
 
 ### Predict and export
 ```bash
-uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -s test
+uv run python scripts/predict.py -c logs/<exp>/<run>/checkpoints/best.pt -i <data>/test.h5 -o logs/<exp>/<run>/predictions/test.h5
 uv run python scripts/export.py -c logs/<exp>/<run>/checkpoints/best.pt
 ```

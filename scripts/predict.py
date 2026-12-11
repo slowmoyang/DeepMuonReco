@@ -44,14 +44,13 @@ def extend_hdf5_dataset(dataset: h5.Dataset, new_data: np.ndarray) -> None:
 
 def run(
     ckpt_path: Path,
-    split: str,
+    data_path: Path,
+    output_path: Path,
     args_list: list[str],
 ) -> None:
     """ """
     run_dir = ckpt_path.parents[1]
-    output_dir = run_dir / "predictions"
-    output_dir.mkdir(exist_ok=True)
-    output_path = output_dir / f"{split}.h5"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     base_config = OmegaConf.load(run_dir / "config.yaml")
     cli_config = OmegaConf.from_cli(args_list)
@@ -84,11 +83,10 @@ def run(
     # Data
     # ---------------------------------------------------------------------------
     dataset = TrackerTrackSelectionDataset(
-        path=(Path(config.paths.data_root) / config.dataset.name / f"{split}.h5"),
+        path=data_path,
         config=config.dataset,
-        max_events=config.data_load[f"{split}_max_events"],
     )
-    _logger.info(f"Number of test examples: {len(dataset)}")
+    _logger.info(f"Number of examples: {len(dataset)}")
 
     preprocessing = configure_preprocessing(config.dataset)
     dataset.apply_(preprocessing)
@@ -153,13 +151,20 @@ def main() -> None:
         help="Path to the model checkpoint (e.g., 'runs/exp1/checkpoints/best.ckpt')",
     )
     parser.add_argument(
-        "-s",
-        "--split",
-        dest="split",
-        type=str,
-        choices=["train", "val", "test"],
-        default="test",
-        help="Which data split to predict on (e.g., 'test')",
+        "-i",
+        "--input",
+        dest="data_path",
+        type=Path,
+        required=True,
+        help="Path to the input data file (e.g., 'data/test.h5')",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        dest="output_path",
+        type=Path,
+        required=True,
+        help="Path to the output HDF5 file (e.g., 'predictions/test.h5')",
     )
     args, unknown_args = parser.parse_known_args()
 
