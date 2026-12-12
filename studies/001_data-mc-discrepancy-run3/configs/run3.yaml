@@ -1,0 +1,9 @@
+# The first sample is the reference: score thresholds are frozen on it and
+# applied unchanged to every sample. Relative paths resolve against the study
+# directory.
+- label: "Simulation (Run3, Single muon gun)"
+  prediction: "../../logs/run3-mc/max-epochs-100/predictions/best/val.h5"
+  input: "/users/hep/joshin/store/deepmuonreco/dataset/sim-run3-singlemu-v001/val.h5"
+- label: "Data (2024C-E, Muon0)"
+  prediction: "../../logs/run3-mc/max-epochs-100/predictions/best/data-run3_val.h5"
+  input: "/users/hep/joshin/store/deepmuonreco/dataset/data-run3-muon0-2024cde-v001/val.h5"
