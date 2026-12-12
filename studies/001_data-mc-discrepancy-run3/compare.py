@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""Compare how a model trained on MC responds to MC and to data.
+"""Compare how a Run 3 model responds to simulation and to data.
 
 Each sample joins the per-track scores written by scripts/predict.py with the
 labels, kinematics and muon-system occupancy of the HDF5 file they were
-predicted on. Score thresholds are frozen on the first sample (the reference)
-at several TPR targets and applied unchanged to every sample, as a fixed
-operating point would be in production.
+predicted on. Score thresholds are frozen on one sample (the reference) at
+several TPR targets and applied unchanged to every sample, as a fixed operating
+point would be in production.
 """
 
 import argparse
@@ -47,7 +47,7 @@ EVENT_COUNTS = {
 
 # Upper limits (exclusive) on the per-event counts of a low-occupancy event:
 # the bulk (about 90%) of the Run 3 simulation, so that the samples can also be
-# compared at the occupancy the model was trained on.
+# compared at simulation-like occupancy.
 LOW_OCCUPANCY = {"n_dt_seg": 12, "n_csc_seg": 30, "n_rpc_hit": 20, "n_gem_hit": 30}
 
 # key -> (bin edges, axis label, x scale); values outside the edges fall in the edge bins
@@ -63,8 +63,9 @@ VARIABLES = {
     "n_dt_seg": (np.arange(0, 27, 2), "Number of DT segments", "linear"),
     "n_csc_seg": (np.arange(0, 51, 5), "Number of CSC segments", "linear"),
     "n_rpc_hit": (np.arange(0, 66, 5), "Number of RPC hits", "linear"),
+    # the first bin holds the events without GEM hits
     "n_gem_hit": (
-        np.array([0, 5, 10, 15, 20, 30, 40, 60, 80, 120, 160, 250, 400, 1000]),
+        np.array([0, 1, 5, 10, 15, 20, 30, 40, 60, 80, 120, 160, 250, 400, 1000]),
         "Number of GEM hits",
         "symlog",
     ),
@@ -122,9 +123,17 @@ def clopper_pearson(k, n, cl: float = 0.6827) -> tuple[np.ndarray, np.ndarray]:
     return lo, hi
 
 
-def freeze_threshold(tracks: dict, tpr: float) -> float:
-    """Highest threshold whose TPR, passing at score >= threshold, is at least tpr."""
-    positive = np.sort(tracks["score"][tracks["target"]])
+def freeze_threshold(
+    tracks: dict, tpr: float, selection: np.ndarray | None = None
+) -> float:
+    """Highest threshold whose TPR, passing at score >= threshold, is at least tpr.
+
+    The TPR is that of the selected tracks, or of all tracks without a selection.
+    """
+    positive = tracks["target"]
+    if selection is not None:
+        positive = positive & selection
+    positive = np.sort(tracks["score"][positive])
     return float(positive[int(np.floor((1 - tpr) * len(positive)))])
 
 
@@ -133,6 +142,22 @@ def is_low_occupancy(counts: dict) -> np.ndarray:
     return np.logical_and.reduce(
         [counts[key] < limit for key, limit in LOW_OCCUPANCY.items()]
     )
+
+
+def has_gem_hit(counts: dict) -> np.ndarray:
+    """Whether each entry of counts, an event or a track, is in an event with GEM hits."""
+    return counts["n_gem_hit"] > 0
+
+
+# Event selections of the operating-point table: name -> (selection, or None for
+# all events; whether a non-reference sample also gets its own threshold, frozen
+# on the selection). Every data event has GEM hits, some simulated events have
+# none.
+EVENT_SELECTIONS = {
+    "all": (None, True),
+    "low occupancy": (is_low_occupancy, False),
+    "with GEM hits": (has_gem_hit, True),
+}
 
 
 def operating_point(
@@ -161,10 +186,10 @@ def operating_point(
     }
 
 
-def summarize(samples: dict[str, tuple[dict, dict]], output: Path) -> dict:
+def summarize(
+    samples: dict[str, tuple[dict, dict]], model: str, reference: str, output: Path
+) -> dict:
     """Write and print the occupancy and operating-point tables."""
-    labels = list(samples)
-    reference = samples[labels[0]][0]
 
     occupancy = {}
     for label, (tracks, events) in samples.items():
@@ -178,34 +203,38 @@ def summarize(samples: dict[str, tuple[dict, dict]], output: Path) -> dict:
             ),
             **{f"mean_{key}": float(value.mean()) for key, value in events.items()},
             "low_occupancy_fraction": float(is_low_occupancy(events).mean()),
+            "no_gem_hit_fraction": float((~has_gem_hit(events)).mean()),
         }
 
-    thresholds = {tpr: freeze_threshold(reference, tpr) for tpr in TARGET_TPRS}
+    thresholds = {
+        tpr: freeze_threshold(samples[reference][0], tpr) for tpr in TARGET_TPRS
+    }
     rows = []
     for tpr, threshold in thresholds.items():
-        for i, (label, (tracks, _)) in enumerate(samples.items()):
-            row = {"target_tpr": tpr, "sample": label, "threshold_from": "reference"}
-            rows.append({**row, "events": "all", **operating_point(tracks, threshold)})
-            rows.append(
-                {
-                    **row,
-                    "events": "low occupancy",
-                    **operating_point(tracks, threshold, is_low_occupancy(tracks)),
-                }
-            )
-            if i > 0:
-                own = freeze_threshold(tracks, tpr)
+        for label, (tracks, _) in samples.items():
+            for events, (select, recalibrate) in EVENT_SELECTIONS.items():
+                selection = None if select is None else select(tracks)
+                row = {"target_tpr": tpr, "sample": label, "events": events}
                 rows.append(
                     {
                         **row,
-                        "threshold_from": "own",
-                        "events": "all",
-                        **operating_point(tracks, own),
+                        "threshold_from": "reference",
+                        **operating_point(tracks, threshold, selection),
                     }
                 )
+                if recalibrate and label != reference:
+                    own = freeze_threshold(tracks, tpr, selection)
+                    rows.append(
+                        {
+                            **row,
+                            "threshold_from": "own",
+                            **operating_point(tracks, own, selection),
+                        }
+                    )
 
     summary = {
-        "reference": labels[0],
+        "model": model,
+        "reference": reference,
         "low_occupancy": LOW_OCCUPANCY,
         "occupancy": occupancy,
         "operating_points": rows,
@@ -223,6 +252,7 @@ def summarize(samples: dict[str, tuple[dict, dict]], output: Path) -> dict:
                 f"{o['glb_muon_fraction_of_positives']:.1%}",
                 *(f"{o[f'mean_{key}']:.1f}" for key in EVENT_COUNTS),
                 f"{o['low_occupancy_fraction']:.1%}",
+                f"{o['no_gem_hit_fraction']:.2%}",
             ]
             for label, o in occupancy.items()
         ],
@@ -235,6 +265,7 @@ def summarize(samples: dict[str, tuple[dict, dict]], output: Path) -> dict:
             "Global muons among TrackerMuons",
             *(f"{key} / event" for key in EVENT_COUNTS),
             "Low-occupancy events",
+            "Events without GEM hits",
         ],
         tablefmt="pipe",
     )
@@ -272,7 +303,8 @@ def summarize(samples: dict[str, tuple[dict, dict]], output: Path) -> dict:
     )
     limits = ", ".join(f"{key} < {limit}" for key, limit in LOW_OCCUPANCY.items())
     text = (
-        f"Reference sample: {labels[0]}\n\n"
+        f"Model: {model}\n\n"
+        f"Reference sample: {reference}\n\n"
         f"Low-occupancy events: {limits}\n\n"
         f"## Occupancy\n\n{occupancy_table}\n\n"
         f"## Operating points\n\n{operating_point_table}\n"
@@ -283,6 +315,19 @@ def summarize(samples: dict[str, tuple[dict, dict]], output: Path) -> dict:
     return thresholds
 
 
+def header(ax, text: str) -> None:
+    """Small text above the top right corner of ax, beside the CMS label."""
+    ax.text(
+        1,
+        1.01,
+        text,
+        transform=ax.transAxes,
+        ha="right",
+        va="bottom",
+        fontsize="x-small",
+    )
+
+
 def class_handles() -> list[Line2D]:
     return [
         Line2D([], [], color="black", linestyle=linestyle, label=name)
@@ -290,20 +335,32 @@ def class_handles() -> list[Line2D]:
     ]
 
 
-def legend_labels(samples: dict) -> list[str]:
-    """Sample labels, the first marked as the reference of the thresholds."""
-    labels = list(samples)
-    return [f"{labels[0]} (reference)", *labels[1:]]
-
-
-def sample_handles(samples: dict, colors: list[str], marker: bool) -> list[Line2D]:
+def legend_labels(samples: dict, reference: str) -> list[str]:
+    """Sample labels, with the reference of the thresholds marked."""
     return [
-        Line2D([], [], color=color, marker=each if marker else None, label=label)
-        for label, color, each in zip(legend_labels(samples), colors, MARKERS)
+        f"{label} (reference)" if label == reference else label for label in samples
     ]
 
 
-def plot_score(samples: dict, thresholds: dict, colors: list, output: Path) -> None:
+def sample_handles(
+    samples: dict, reference: str, colors: list[str], marker: bool
+) -> list[Line2D]:
+    return [
+        Line2D([], [], color=color, marker=each if marker else None, label=label)
+        for label, color, each in zip(
+            legend_labels(samples, reference), colors, MARKERS
+        )
+    ]
+
+
+def plot_score(
+    samples: dict,
+    model: str,
+    reference: str,
+    thresholds: dict,
+    colors: list,
+    output: Path,
+) -> None:
     # bin width 2^-7 is a multiple of the bfloat16 score grid, so no bin
     # holds more grid points than its neighbours
     edges = np.linspace(0, 1, 129)
@@ -338,11 +395,13 @@ def plot_score(samples: dict, thresholds: dict, colors: list, output: Path) -> N
     ax.set_xlabel("Score")
     ax.set_ylabel("Fraction of tracks")
     ax.legend(
-        handles=sample_handles(samples, colors, marker=False) + class_handles(),
+        handles=sample_handles(samples, reference, colors, marker=False)
+        + class_handles(),
         loc="upper right",
         fontsize="small",
     )
     mh.cms.text("Internal", ax=ax)
+    header(ax, model)
     fig.savefig(output / "score.png", bbox_inches="tight")
     plt.close(fig)
 
@@ -357,13 +416,20 @@ def roc(tracks: dict) -> tuple[np.ndarray, np.ndarray]:
     return tpr, tnr
 
 
-def plot_roc(samples: dict, thresholds: dict, colors: list, output: Path) -> None:
+def plot_roc(
+    samples: dict,
+    model: str,
+    reference: str,
+    thresholds: dict,
+    colors: list,
+    output: Path,
+) -> None:
     fig, ax = plt.subplots()
     for tpr in thresholds:
         ax.axvline(1 - tpr, color="gray", linestyle=":", linewidth=1)
     curves = []
     for label, (tracks, _), color in zip(
-        legend_labels(samples), samples.values(), colors
+        legend_labels(samples, reference), samples.values(), colors
     ):
         tpr, tnr = roc(tracks)
         curves += ax.plot(1 - tpr, tnr, color=color, linewidth=2, label=label)
@@ -401,6 +467,7 @@ def plot_roc(samples: dict, thresholds: dict, colors: list, output: Path) -> Non
         fontsize="small",
     )
     mh.cms.text("Internal", ax=ax)
+    header(ax, model)
     fig.savefig(output / "roc.png", bbox_inches="tight")
     plt.close(fig)
 
@@ -439,6 +506,8 @@ def draw_rate(ax, x, xerr, k, n, log: bool, **kwargs) -> None:
 
 def plot_differential(
     samples: dict,
+    model: str,
+    reference: str,
     key: str,
     tpr: float,
     threshold: float,
@@ -507,27 +576,23 @@ def plot_differential(
     ax_tnr.set_ylabel("TNR")
     ax_pop.set_ylabel("Fraction of tracks")
     if xscale == "symlog":
-        ax_pop.set_xscale("symlog", linthresh=10, linscale=0.5)
+        ax_pop.set_xscale("symlog", linthresh=1, linscale=0.5)
     else:
         ax_pop.set_xscale(xscale)
     ax_pop.set_xlim(edges[0], edges[-1])
     # one legend for all panels, in the linear panel where it can be kept clear
     ax_pop.legend(
-        handles=sample_handles(samples, colors, marker=True) + class_handles(),
+        handles=sample_handles(samples, reference, colors, marker=True)
+        + class_handles(),
         loc="upper right",
         fontsize="small",
     )
     mh.yscale_legend(ax_pop, soft_fail=True)
     ax_pop.set_xlabel(f"{xlabel} (edge bins include overflow)")
     mh.cms.text("Internal", ax=ax_ineff)
-    ax_ineff.text(
-        1,
-        1.01,
-        f"Score $\\geq$ {threshold:.4g}, reference TPR {tpr:.2%}",
-        transform=ax_ineff.transAxes,
-        ha="right",
-        va="bottom",
-        fontsize="x-small",
+    header(
+        ax_ineff,
+        f"{model}\nScore $\\geq$ {threshold:.4g}, reference TPR {tpr:.2%}",
     )
     fig.savefig(output / f"{key}.png", bbox_inches="tight")
     plt.close(fig)
@@ -540,32 +605,54 @@ def main():
         "--config",
         type=Path,
         required=True,
-        help="YAML list of {label, prediction, input}; the first is the reference",
+        help=(
+            "YAML with the model's name and a list of samples "
+            "{label, prediction, input, reference}"
+        ),
     )
     parser.add_argument(
         "-o", "--output", type=Path, required=True, help="output directory"
     )
     args = parser.parse_args()
 
+    config = yaml.safe_load(args.config.read_text())
+    model = config["model"]
+    references = [
+        sample["label"] for sample in config["samples"] if sample.get("reference")
+    ]
+    if len(references) > 1:
+        raise ValueError(f"more than one reference sample: {references}")
+    reference = references[0] if references else config["samples"][0]["label"]
+
     samples = {
         sample["label"]: load(
             STUDY_DIR / sample["prediction"], STUDY_DIR / sample["input"]
         )
-        for sample in yaml.safe_load(args.config.read_text())
+        for sample in config["samples"]
     }
 
     args.output.mkdir(parents=True, exist_ok=True)
-    thresholds = summarize(samples, args.output)
+    thresholds = summarize(samples, model, reference, args.output)
 
     mh.style.use("CMS")
+    # colours and markers follow the order of the samples, not the reference
     colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
-    plot_score(samples, thresholds, colors, args.output)
-    plot_roc(samples, thresholds, colors, args.output)
+    plot_score(samples, model, reference, thresholds, colors, args.output)
+    plot_roc(samples, model, reference, thresholds, colors, args.output)
     for tpr in DIFFERENTIAL_TPRS:
         directory = args.output / f"tpr{str(tpr).replace('.', 'p')}"
         directory.mkdir(exist_ok=True)
         for key in VARIABLES:
-            plot_differential(samples, key, tpr, thresholds[tpr], colors, directory)
+            plot_differential(
+                samples,
+                model,
+                reference,
+                key,
+                tpr,
+                thresholds[tpr],
+                colors,
+                directory,
+            )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+# Score thresholds are frozen on the reference sample (the first, unless one
+# sets reference: true) and applied unchanged to every sample. The order of the
+# samples fixes their colours and markers. Relative paths resolve against the
+# study directory.
+model: "Model trained on data"
+samples:
+  - label: "Simulation (Run3, Single muon gun)"
+    prediction: "../../logs/run3-data/max-epochs-100/predictions/best/sim-run3_val.h5"
+    input: "/users/hep/joshin/store/deepmuonreco/dataset/sim-run3-singlemu-v001/val.h5"
+  - label: "Data (2024C-E, Muon0)"
+    prediction: "../../logs/run3-data/max-epochs-100/predictions/best/val.h5"
+    input: "/users/hep/joshin/store/deepmuonreco/dataset/data-run3-muon0-2024cde-v001/val.h5"
+    reference: true
