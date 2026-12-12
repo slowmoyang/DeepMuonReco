@@ -164,9 +164,7 @@ def run(
     )
     _logger.info(f"Number of events: {len(dataset)}")
     if len(dataset) <= warmup:
-        raise ValueError(
-            f"Need more than warmup={warmup} events, got {len(dataset)}"
-        )
+        raise ValueError(f"Need more than warmup={warmup} events, got {len(dataset)}")
 
     loader = DataLoader(
         dataset=dataset,
@@ -176,24 +174,21 @@ def run(
         collate_fn=dataset.collate,
     )
 
-
-    #---------------------------------------------------------------------------
+    # ---------------------------------------------------------------------------
     # Warmup loop: run the first `warmup` events to absorb cold-start latency and
     # allocator warmup. These events are not timed or recorded, but they do run
     # the same code paths as the timed loop to ensure a realistic warmup.
-    #---------------------------------------------------------------------------
-    for index, batch in enumerate(
-        tqdm.rich.tqdm(loader, desc="Warmup", total=warmup)
-    ):
+    # ---------------------------------------------------------------------------
+    for index, batch in enumerate(tqdm.rich.tqdm(loader, desc="Warmup", total=warmup)):
         feeds = {name: batch[name].numpy() for name in INPUT_NAMES}
         session.run(OUTPUT_NAMES, feeds)
         if index < warmup:
             continue
 
-    #---------------------------------------------------------------------------
+    # ---------------------------------------------------------------------------
     # Timing loop. Only session.run() is wrapped by the timer; feed-dict
     # construction is excluded.
-    #---------------------------------------------------------------------------
+    # ---------------------------------------------------------------------------
     latency_ns_list: list[int] = []
     counts: dict[str, list[int]] = {name: [] for name in OBJECT_NAMES}
 

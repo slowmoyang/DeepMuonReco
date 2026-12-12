@@ -3,7 +3,6 @@ import torch.nn as nn
 
 
 class Phase2NoHitModelWrapper(nn.Module):
-
     def __init__(
         self,
         model: nn.Module,

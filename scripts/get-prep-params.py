@@ -96,8 +96,12 @@ def main():
                 print("  # no objects found: disable this input (null)")
                 continue
             print(f"  # features: {features}")
-            print(f"  input_min: {fmt([math.floor(lo[f] * 1e3) / 1e3 for f in features])}")
-            print(f"  input_max: {fmt([math.ceil(hi[f] * 1e3) / 1e3 for f in features])}")
+            print(
+                f"  input_min: {fmt([math.floor(lo[f] * 1e3) / 1e3 for f in features])}"
+            )
+            print(
+                f"  input_max: {fmt([math.ceil(hi[f] * 1e3) / 1e3 for f in features])}"
+            )
 
 
 if __name__ == "__main__":

@@ -14,8 +14,17 @@ TREE = "deepMuonRecoNtuplizer/tree"
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-c", "--config", type=Path, required=True, help="YAML list of {path, label}")
-    parser.add_argument("-q", "--quantile", type=float, nargs="+", default=[95], help="percentiles in [0, 100]")
+    parser.add_argument(
+        "-c", "--config", type=Path, required=True, help="YAML list of {path, label}"
+    )
+    parser.add_argument(
+        "-q",
+        "--quantile",
+        type=float,
+        nargs="+",
+        default=[95],
+        help="percentiles in [0, 100]",
+    )
     args = parser.parse_args()
 
     for sample in yaml.safe_load(args.config.read_text()):
