@@ -7,5 +7,5 @@ defaults:
   - study: null
   - mode: null
 
-exp: phase2
+exp: phase2-mc
 run: ${now:%y%m%d-%H%M%S}_${slug:2}
