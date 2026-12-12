@@ -61,7 +61,7 @@ Pipeline: HDF5 → `TrackerTrackSelectionDataset` (loads everything into memory)
   - `export.py` builds preprocessing as `nn.Sequential`, not `Compose`. `Compose` is a plain class, so its buffers would not be exported.
   - Dummy inputs need batch size >= 2 and masks that are all True.
 - **Training loop:** epoch 0 is validation only (an untrained baseline), so the loop runs `max_epochs + 1` times. `checkpoints/best.pt` is chosen on **validation loss**, not on the TNR metric. A checkpoint is a plain dict of state dicts: `model`, `optimizer`, `lr_scheduler`, `global_state`.
-- Run outputs go to `logs/<exp>/<run>/`, which git ignores. That directory holds:
+- Run outputs go to `logs/<exp>/<run>/`, which `.gitignore` excludes (jj honours it too). That directory holds:
   - `config.yaml`
   - `checkpoints/`
   - `results/best/val/` (`val.json`, `sas.json` with TNR and threshold at several TPRs, ROC and efficiency plots)
@@ -74,6 +74,17 @@ Pipeline: HDF5 → `TrackerTrackSelectionDataset` (loads everything into memory)
 ## Known issue
 
 `torch.sdpa_backend` defaults to `math` (the only other value it accepts is `default`). The optimized bfloat16 SDPA CUDA path corrupts validation targets (`16777216` = 2^24) on the RTX 5090. See `docs/issues/260613_target-16777216.md`.
+
+## Version control (jj)
+
+The repository is a colocated [Jujutsu](https://jj-vcs.github.io/jj/) (`jj`) repo: `.jj/` sits next to `.git/`. Use `jj` for all version-control operations, not `git`. Git stays in detached `HEAD`, which is expected; do not run `git checkout`, `git commit`, `git switch` or `git rebase`, because they fight jj's view of the working copy.
+
+- **The working copy is a change.** `@` is snapshotted automatically on every `jj` command, so there is no staging area and no `git add`.
+- **Commit:** `jj commit -m "<message>"` describes `@` and starts a new empty change on top of it. `jj describe -m "<message>"` only sets the message of `@`. To commit some files only, use `jj commit <paths> -m "<message>"`; `jj split` is interactive and not usable here.
+- **Inspect:** `jj st`, `jj diff` (`--git` for a patch), `jj log`, `jj show <rev>`. Pass `--no-pager` when the output is captured.
+- **Remotes:** `origin` is the personal fork, `upstream` is `cms-kr/DeepMuonReco`. Use `jj git fetch` and `jj git push`. Bookmarks (jj's branches) do not move on commit: run `jj bookmark set <name> -r <rev>` (for example `-r @-` after `jj commit`) before pushing.
+- **Undo:** `jj undo` reverts the last operation, and `jj op log` lists earlier ones.
+- Commit or push only when asked.
 
 ## Repository conventions
 
